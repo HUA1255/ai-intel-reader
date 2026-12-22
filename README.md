@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
-  <img src="docs/assets/banner-light.png" width="100%" alt="AI Intel Reader · 从 RSS 订阅里打开一篇英文研究文章，先看中文摘要、核心要点和标签，再读原文">
+  <img src="docs/assets/banner-light.png" width="100%" alt="AI Intel Reader，基于 Folo 改造的自托管 AI 阅读器。今日精选合并同一事件的报道，启用文章助手后，打开文章可自动补齐正文、生成并缓存中文摘要，还可切换到双语对读。订阅保存在自己的电脑上，无需 Folo 账号。使用自己的模型密钥，Windows、macOS 和 Web 可接续阅读。">
 </picture>
 
 **AI Intel Reader 是我们基于 [Folo](https://github.com/RSSNext/Folo) 改造的个人阅读器，专为跟踪 AI 研究、工程博客和计算产业设计。**

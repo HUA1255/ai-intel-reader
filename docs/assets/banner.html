@@ -3,127 +3,205 @@
 <head>
 <meta charset="utf-8">
 <title>AI Intel Reader · README 首图</title>
-<!-- 在 Chromium 中以 1280 × 640、2 倍像素比打开此文件。
-     分别用 ?theme=light 和 ?theme=dark 截取可视区域，保存为同目录下的 banner-light.png 和 banner-dark.png。
-     图形、示例与配色均内置，无需联网。 -->
+<!-- Chromium 使用 --disable-gpu，视口 1280 × 640，像素比 2。分别用 ?theme=light 和 ?theme=dark
+     打开后截取可视区域，保存为同目录下的 banner-light.png 和 banner-dark.png。
+     三栏为功能示意，图形、字体和虚构样例均不需要网络。 -->
 <style>
 * { box-sizing: border-box; margin: 0 }
 :root {
-  --paper: #fbf8f4; --ink: #232126; --muted: #736d69; --line: #e7ded5;
-  --card: #fff; --accent: #e45918; --hot: #c6450a; --wash: #fff0e6;
-  --rule: #ffb689; --green: #197461; --mint: #e3f5ec; --dot: #dbcbc0;
-  --shadow: 0 20px 45px #54290911, 0 3px 9px #54290908;
+  --paper: #faf7f1; --glow: #ffe2c3; --grid: #af623a33;
+  --ink: #211f1d; --muted: #68645f; --accent: #e7500a; --hot: #b74108;
+  --panel: #fff; --sidebar: #f9f9f8; --rule: #e7e3de;
+  --hover: #fff0e3; --brief: #fff6eb; --green: #157157;
+  --shadow: 0 16px 42px #773a1010, 0 4px 9px #773a1009;
 }
 :root[data-theme="dark"] {
-  --paper: #17181b; --ink: #f8f5f0; --muted: #bcb6b1; --line: #3e3f43;
-  --card: #232427; --accent: #ff8749; --hot: #ff995d; --wash: #39281f;
-  --rule: #965332; --green: #76ddba; --mint: #173b34; --dot: #574637;
-  --shadow: 0 18px 40px #0003, 0 2px 9px #0002;
+  --paper: #141518; --glow: #502815; --grid: #f8ad7538;
+  --ink: #faf8f4; --muted: #b9b7b4; --accent: #ff813b; --hot: #ff9c60;
+  --panel: #222327; --sidebar: #1d1e22; --rule: #3a3b40;
+  --hover: #452b1e; --brief: #36281f; --green: #71d9b6;
+  --shadow: 0 16px 36px #0003, 0 3px 8px #0002;
 }
 body {
-  position: relative; width: 1280px; height: 640px; overflow: hidden;
-  font: 17px/1.5 "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
-  color: var(--ink); background: radial-gradient(ellipse 600px 460px at 97% -8%, #ff80351c, transparent),
-    radial-gradient(ellipse 520px 340px at 2% 107%, #ff803515, transparent), var(--paper);
+  width: 1280px; height: 640px; position: relative; overflow: hidden;
+  font: 20px/1.5 "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  color: var(--ink); background: radial-gradient(ellipse 620px 300px at 93% 7%, var(--glow), transparent),
+    radial-gradient(ellipse 380px 170px at 0% 100%, var(--glow), transparent), var(--paper);
 }
-body::before {
-  content: ""; position: absolute; inset: 0 0 0 48%; pointer-events: none;
-  background: radial-gradient(var(--dot) 1.25px, transparent 1.55px) 0 0 / 25px 25px;
-  mask-image: linear-gradient(110deg, transparent, #0009);
+svg { display: block; flex: none }
+.icon {
+  width: 1.25em; height: 1.25em; fill: none; stroke: currentColor;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9;
 }
-header { position: absolute; top: 46px; left: 68px; display: flex; align-items: center; gap: 21px }
-h1 { font: 750 49px/1.12 "Segoe UI", sans-serif; letter-spacing: -1.7px }
+header, nav div, h2, .byline, .group, .status, .summary, footer, footer span {
+  display: flex; align-items: center; gap: 12px;
+}
+header { position: relative; z-index: 1; gap: 25px; padding-left: 54px; height: 188px }
+h1 { font: 750 67px/1.34 "Segoe UI", sans-serif; letter-spacing: -2.6px }
 h1 span { color: var(--accent) }
-.tagline { font-size: 22px; margin-top: 7px; font-weight: 700 }
-.tagline span { font-weight: 500; margin-left: 16px; font-size: 18px; color: var(--muted) }
-nav { position: absolute; left: 70px; top: 192px; width: 423px }
-.label { display: flex; align-items: center; gap: 12px; color: var(--muted); font-weight: 600; font-size: 16px }
-.label small { font-size: 13px; letter-spacing: 2.3px }
-.feed {
-  display: flex; align-items: center; gap: 17px; margin-top: 13px; padding: 15px 19px;
-  height: 88px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+.tagline { font-size: 32px; font-weight: 700; margin-top: -5px; letter-spacing: .2px }
+.flow {
+  position: absolute; right: 0; top: 0; width: 610px; height: 220px;
+  background: radial-gradient(var(--grid) 1px, transparent 1.5px) 0 0 / 21px 21px;
+  mask-image: linear-gradient(90deg, transparent 2%, #000 22%);
 }
-.feed.active { border: 1.5px solid var(--rule); background: var(--wash) }
-.feed p { font-size: 14px; color: var(--muted); font-weight: 500; margin-bottom: 3px }
-.feed strong { font-size: 18.5px; letter-spacing: -.25px }
-.feed svg { width: 43px; height: 43px; border-radius: 12px; flex-shrink: 0 }
-.join { position: absolute; left: 493px; top: 241px }
-article {
-  position: absolute; top: 162px; left: 570px; width: 643px; padding: 24px 30px;
-  border-radius: 24px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow);
+main {
+  position: relative; margin-inline: 51px; height: 364px; overflow: hidden;
+  display: grid; grid-template-columns: 226px 346px 1fr;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 24px;
+  box-shadow: var(--shadow);
 }
-h2 { font-size: 28px; font-weight: 700; letter-spacing: -.75px }
-.original { color: var(--muted); font: 18px/1.6 Georgia, serif; margin: 5px 0 21px }
-section { border-top: 1px solid var(--line); padding-top: 20px }
-.summary { display: flex; align-items: center; gap: 9px; color: var(--hot); font-size: 18px; font-weight: 700 }
-.cache { margin-left: auto; font-size: 14px; padding: 4px 12px; color: var(--green); background: var(--mint); border-radius: 30px; font-weight: 600 }
-section p { margin-top: 12px; font-weight: 600; line-height: 1.7; font-size: 19px }
-ul { margin: 11px 0 17px; padding-left: 22px; line-height: 1.85 }
-li::marker { color: var(--accent) }
-.tags { display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--hot) }
-.tags span { padding: 4px 10px; border-radius: 7px; background: var(--wash) }
-footer { position: absolute; left: 71px; bottom: 44px; display: flex; gap: 23px; font-weight: 600; font-size: 16px; color: var(--muted) }
-footer span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 8px 3px 0; border-radius: 50%; background: var(--accent) }
+nav, .entries { border-right: 1px solid var(--rule) }
+nav { padding: 0 14px; background: var(--sidebar) }
+.lights { height: 63px; padding-left: 14px; gap: 9px }
+.lights i { width: 13px; height: 13px; border-radius: 50%; background: #fb6b5c }
+.lights i:nth-child(2) { background: #f6b83e }
+.lights i:last-child { background: #40bc83 }
+.item { height: 53px; border-radius: 11px; padding: 0 14px; gap: 11px }
+.active { background: var(--hover); color: var(--hot); font-weight: 700 }
+.item b { margin-left: auto; font-size: 18px }
+.item:not(.active) .icon { color: var(--muted) }
+h2 { height: 63px; padding: 0 23px; font-size: 23px; letter-spacing: -.4px }
+h2 .icon { width: 22px; margin-left: auto; color: var(--muted) }
+.entry { border-top: 1px solid var(--rule); padding: 16px 23px 19px }
+.chosen { background: var(--brief); box-shadow: inset 4px 0 var(--accent) }
+.byline { gap: 9px; color: var(--muted); font-size: 16px; font-weight: 600 }
+.byline .icon { color: white; width: 26px; height: 26px; padding: 4px; background: #276eab; border-radius: 7px }
+.chosen .byline .icon { background: #e65a1a }
+h3 { margin-top: 7px; font-size: 22px; line-height: 1.28; letter-spacing: -.35px }
+.group { margin-top: 12px; gap: 7px; font-size: 16px; color: var(--hot); font-weight: 600 }
+article { padding: 0 26px }
+.status { height: 63px; font-size: 17px; font-weight: 600; gap: 8px; color: var(--green) }
+.status span { margin-left: auto; color: var(--muted) }
+.status .bookmark { margin-left: 9px; color: var(--accent); fill: currentColor }
+section { border-radius: 15px; padding: 14px 19px 16px; background: var(--brief) }
+.summary { gap: 9px; color: var(--hot); font-size: 23px; font-weight: 700 }
+.summary small { font-size: 16px; font-weight: 500; margin-left: auto }
+section p { margin-top: 6px; font-size: 21px; line-height: 1.58; font-weight: 600 }
+.bilingual { margin: 20px 0 0 3px }
+.bilingual strong { font-size: 18px; color: var(--muted) }
+.bilingual p { margin-top: 4px; font-size: 19px; color: var(--muted) }
+.bilingual .original { font: 22px/1.45 Georgia, serif; color: var(--ink) }
+footer { height: 88px; padding-inline: 62px; justify-content: space-between; font-weight: 600; font-size: 21px }
+footer .icon { color: var(--accent); stroke-width: 2 }
+footer i { width: 1px; height: 21px; background: var(--muted); opacity: .35 }
 </style>
 </head>
 <body>
-<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light"</script>
+<svg width="0" height="0" aria-hidden="true">
+  <defs>
+    <symbol id="layers" viewBox="0 0 24 24">
+      <path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>
+    </symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5Z"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path d="M10 2Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 2M19 0Q20 5 24 5Q20 6 19 11Q18 6 14 5Q18 5 19 0"/>
+    </symbol>
+  </defs>
+</svg>
+<div class="flow" aria-hidden="true">
+  <svg width="610" height="220" fill="none">
+    <g id="waves" stroke="var(--accent)" stroke-width="1.35" opacity=".53"></g>
+    <g transform="translate(125 118) rotate(-12)">
+      <rect x="-33" y="-33" width="66" height="66" rx="18" fill="var(--panel)" stroke="var(--rule)"/>
+      <path d="M-15-15A30 30 0 0 1 15 15M-15-3A18 18 0 0 1 3 15" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="-12" cy="12" r="4.2" fill="var(--accent)"/>
+    </g>
+    <g transform="translate(302 78) rotate(9)">
+      <rect x="-28" y="-36" width="56" height="72" rx="9" fill="var(--panel)" stroke="var(--rule)"/>
+      <path d="M-15-19H5M-15-6H15M-15 6H15M-15 18H2" stroke="var(--accent)" stroke-width="4.7" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(472 104) rotate(-9)">
+      <rect x="-40" y="-40" width="80" height="80" rx="23" fill="#ef5b13"/>
+      <use href="#spark" x="-25" y="-25" width="50" height="50" color="white"/>
+    </g>
+  </svg>
+</div>
 <header>
-  <svg width="75" height="75" viewBox="0 0 76 76" fill="none" aria-hidden="true">
-    <rect width="76" height="76" rx="21" fill="#ef621c"/>
+  <svg width="104" height="104" viewBox="0 0 76 76" fill="none" aria-hidden="true">
+    <rect width="76" height="76" rx="21" fill="#ef5b13"/>
     <path d="M15 24Q25 21 38 28V58Q27 51 15 54ZM61 24Q51 21 38 28V58Q49 51 61 54Z" fill="white"/>
-    <path d="M38 26V59M21 34Q26 33 31 36M21 41Q26 40 31 43" stroke="#ef621c" stroke-width="3.1" stroke-linecap="round"/>
+    <path d="M38 26V59M21 34Q26 33 31 36M21 41Q26 40 31 43" stroke="#ef5b13" stroke-width="3.1" stroke-linecap="round"/>
     <path d="M46 23h10v21l-5-4-5 4Z" fill="#ffad66"/>
   </svg>
   <div>
     <h1>AI Intel <span>Reader</span></h1>
-    <div class="tagline">订阅 AI 资讯，先读中文摘要<span>AI news, summarized in Chinese.</span></div>
+    <p class="tagline">基于 Folo 改造的自托管 AI 阅读器</p>
   </div>
 </header>
-<nav>
-  <div class="label">今日精选 <small>YOUR FEEDS</small></div>
-  <div class="feed active">
-    <svg viewBox="0 0 44 44" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round">
-      <rect width="44" height="44" fill="#ec6927" stroke="none"/>
-      <path d="M10 32V22M18 32V11M26 32V18M34 32V14"/>
-    </svg>
-    <div><p>模型研究　·　刚刚</p><strong>How consistent are AI answers?</strong></div>
-  </div>
-  <div class="feed">
-    <svg viewBox="0 0 44 44" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round">
-      <rect width="44" height="44" fill="#5272b1" stroke="none"/>
-      <path d="m9 17 13-7 13 7-13 7ZM9 23l13 7 13-7M9 29l13 7 13-7"/>
-    </svg>
-    <div><p>计算系统　·　12 分钟前</p><strong>大模型推理需要多少显存？</strong></div>
-  </div>
-  <div class="feed">
-    <svg viewBox="0 0 44 44" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
-      <rect width="44" height="44" fill="#288a78" stroke="none"/>
-      <path d="m15 15-7 7 7 7m14-14 7 7-7 7M25 11l-6 22"/>
-    </svg>
-    <div><p>工程笔记　·　1 小时前</p><strong>Measuring time to first token</strong></div>
-  </div>
-</nav>
-<svg class="join" width="78" height="59" fill="none" stroke="var(--accent)" stroke-linecap="round" stroke-width="2.6">
-  <path d="M2 32H48" stroke-dasharray="3 6"/><path d="M42 32H62L54 24M62 32L54 40"/>
-</svg>
-<article>
-  <h2>How consistent are AI answers?</h2>
-  <div class="original">We tested the same prompts in two independent runs.</div>
-  <section>
-    <div class="summary">
-      <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 2M19 0Q20 5 24 5Q20 6 19 11Q18 6 14 5Q18 5 19 0"/></svg>
-      中文摘要 <span class="cache">✓　已缓存</span>
+<main>
+  <nav>
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="item active">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 22C3 22 1 13 6 7c0 3 2 4 2 4 4-3 4-7 3-9 12 6 12 20 1 20ZM12 22q-5-1 0-8 6 7 0 8Z"/></svg>
+      今日精选 <b>10</b>
     </div>
-    <p>同一个问题问两次，模型的回答有多稳定？研究人员逐对比较回答。即使两次答案完全一致，也可能两次都答错。</p>
-    <ul>
-      <li>两轮测试使用相同的提示词。</li>
-      <li>评审人员手动复核有分歧的样本。</li>
-      <li>每项任务分别报告样本量和回答一致率。</li>
-    </ul>
-    <div class="tags"><span># 模型评估</span><span># 一致性</span></div>
-  </section>
-</article>
-<footer><span>RSS / Atom</span><span>本地存储</span><span>Windows + Web</span><span>AGPL-3.0</span></footer>
+    <div class="item">
+      <svg class="icon"><use href="#layers"/></svg>兴趣专题
+    </div>
+    <div class="item">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M8 5H21M8 12H21M8 19H21M3 5h.1M3 12h.1M3 19h.1"/></svg>
+      全部动态
+    </div>
+    <div class="item">
+      <svg class="icon"><use href="#bookmark"/></svg>收藏
+    </div>
+    <div class="item">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+      稍后读
+    </div>
+  </nav>
+  <div class="entries">
+    <h2>今日精选<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></svg></h2>
+    <div class="entry chosen">
+      <div class="byline">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>
+        推理工程 · 8 分钟前
+      </div>
+      <h3>Why the First Token<br>Takes Longer</h3>
+      <div class="group"><svg class="icon"><use href="#layers"/></svg>同一事件 · 合并 3 篇报道</div>
+    </div>
+    <div class="entry">
+      <div class="byline">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 19v-8M12 19V4M20 19V8" stroke-width="3"/></svg>
+        计算系统 · 32 分钟前
+      </div>
+      <h3>大模型推理需要多少显存？</h3>
+    </div>
+  </div>
+  <article>
+    <div class="status">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+      已自动补齐正文 <span>推理工程</span>
+      <svg class="icon bookmark"><use href="#bookmark"/></svg>
+    </div>
+    <section>
+      <div class="summary"><svg class="icon"><use href="#spark"/></svg>中文摘要 <small>已写入本地缓存</small></div>
+      <p>模型先处理提示词，再开始生成回答。多次请求共用同一段开头时，复用计算结果能缩短等待时间。</p>
+    </section>
+    <div class="bilingual">
+      <strong>双语对读</strong>
+      <p class="original" lang="en">A shared prefix can reduce time to first token.</p>
+      <p>复用相同的前缀，可以更快生成第一个词元。</p>
+    </div>
+  </article>
+</main>
+<footer>
+  <span><svg class="icon" viewBox="0 0 24 24"><path d="m12 2 9 4v5q0 7-9 11-9-4-9-11V6ZM8 12l3 3 5-6"/></svg>本地存储 · 无需 Folo 账号</span>
+  <i></i>
+  <span><svg class="icon" viewBox="0 0 24 24"><circle cx="16" cy="8" r="6"/><path d="M11 11 2 20v2h5v-3h3v-3l3-3M18 6l.01.01"/></svg>使用自己的模型密钥</span>
+  <i></i>
+  <span><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Windows · macOS · Web 接续阅读</span>
+</footer>
+<script>
+document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light"
+const waves = document.getElementById("waves")
+for (let i = -9; i <= 9; i++) {
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path")
+  path.setAttribute("d", `M0 ${158+i*8} C170 ${145-i*6} 205 ${28+i*4} 320 ${85+i*3}
+    S500 ${152-i*7} 625 ${28+i*8}`)
+  waves.append(path)
+}
+</script>
 </body>
 </html>
