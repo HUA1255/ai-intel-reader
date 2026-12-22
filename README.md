@@ -5,10 +5,10 @@
   <img src="docs/assets/banner-light.png" width="100%" alt="AI Intel Reader · 从 RSS 订阅里打开一篇英文研究文章，先看中文摘要、核心要点和标签，再读原文">
 </picture>
 
-**AI Intel Reader 是一款自己部署的 RSS 阅读器，适合跟踪 AI 研究、工程博客和计算产业。**
+**AI Intel Reader 是我们基于 [Folo](https://github.com/RSSNext/Folo) 改造的个人阅读器，专为跟踪 AI 研究、工程博客和计算产业设计。**
 
-在 Windows 上收集订阅，用桌面端或浏览器接着读。打开一篇英文文章，先看中文要点，再决定要不要细读原文。<br>
-订阅、阅读进度和摘要缓存都保存在自己的电脑上。无需 Folo 账号，关闭 AI 也能正常阅读。
+保留 Folo 的三栏阅读界面，订阅和阅读记录由自己的 Windows 电脑管理，无需 Folo 账号。<br>
+「今日精选」每天最多推荐 10 条。开启文章助手后，点开英文文章就能先读中文要点，再决定是否细读原文。
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-3568ac?style=flat-square" alt="AGPL-3.0"></a>
@@ -16,24 +16,39 @@
   <img src="https://img.shields.io/badge/feeds-RSS%20%2F%20Atom-277c68?style=flat-square" alt="RSS 和 Atom">
 </p>
 
-<p><a href="#快速上手">快速上手</a> · <a href="#导入订阅">导入订阅</a> · <a href="#开启中文摘要">开启中文摘要</a> · <a href="#在-mac-上接着读">在 Mac 上接着读</a> · <a href="#文档与测试">文档与测试</a></p>
+<p><a href="#从-folo-继承了什么">继承自 Folo</a> · <a href="#我们做了哪些改造">我们的改造</a> · <a href="#快速上手">快速上手</a> · <a href="#导入订阅">导入订阅</a> · <a href="#开启中文摘要">开启中文摘要</a> · <a href="#在-mac-上接着读">在 Mac 上接着读</a> · <a href="#文档与测试">文档与测试</a></p>
 
 </div>
 
-## 打开一篇文章
+## 从 Folo 继承了什么
+
+我们从 [Folo 的一个固定版本](https://github.com/RSSNext/Folo/tree/0da9abaa2eb88e354ba5ddb927631f4ac3592496) 出发，直接复用了 Web 和 Electron 客户端的[文章列表](client/apps/desktop/layer/renderer/src/modules/entry-column/index.tsx)和[正文视图](client/apps/desktop/layer/renderer/src/modules/entry-content/EntryContent.tsx)。
+
+- **选文章时看得见正文。** 左边切换订阅，中间浏览时间线，右边读正文。拖动分隔线，就能给长文或代码留出更多空间。
+- **技术文章读起来更方便。** 正文里可以直接查看图片、代码块和表格。深浅主题、字体、字号和行距都可以在外观设置里调整。
+- **不用离开正文就能操作。** 保留原来的工具栏和快捷键，按 `S` 切换收藏，按 `Ctrl+K` 打开搜索框。
+
+## 我们做了哪些改造
+
+订阅 Anthropic 的研究栏目时，有些条目只给出标题、链接和一个「Alignment」标签。我们把[正文补齐](docs/recovery.md)和[中文摘要](client/apps/desktop/layer/renderer/src/modules/entry-content/actions/ReaderAI.tsx)接进了同一个阅读流程。启用文章助手后，点开这类条目，阅读器会尝试从官网取回正文，在标题下显示摘要、3–5 条要点和关键词。往下滚动就能核对英文原文。
 
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="100%" alt="在今日精选打开文章，自动获取正文并显示中文摘要。按 S 收藏，再从收藏打开同一篇文章，摘要显示已缓存。">
 </p>
 
-这段演示录自 Web 客户端。隔离环境使用样本文章和固定的模型回复，两次打开只抓取一次正文、生成一次摘要。演示中部分图标已替换。
+上图录自 Web 客户端，使用隔离样本和固定的模型回复，部分图标已替换。演示中第一次打开文章时抓取正文并生成摘要，按 `S` 收藏后再次打开，直接读到「已缓存」的结果。
 
-| 想做什么 | 在阅读器里怎么做 |
+| 使用场景 | 我们做的改造 |
 | --- | --- |
-| 追踪一组信息源 | 从 OPML 导入订阅，在「今日精选」浏览更新，或按来源和专题筛选。 |
-| 判断一篇论文值不值得读 | 启用文章助手后，标题下方会显示中文摘要、3–5 条要点和关键词。往下滚动可对照原文、代码和表格。 |
-| 找回之前读过的文章 | 按 `Ctrl+K` 搜索，按 `S` 收藏。桌面和网页连接同一服务时，共享已读、收藏、稍后读和阅读位置。 |
-| 深入读一篇文章 | 用「文章助手」翻译标题、双语对读或针对正文提问。也可以用「复制给 Agent」预览并复制指令，自行决定粘贴到哪里。 |
+| **用自己的电脑管理订阅** | 增加[本地接口适配器](client/apps/desktop/layer/renderer/src/lib/local-reader.ts)，把 Folo 的订阅、文章、未读数和收藏操作接到本机服务。Miniflux 负责采集和保存阅读状态，FastAPI 让 Windows 桌面端和浏览器共用这些数据。 |
+| **每天只看最关心的更新** | 增加[今日精选](server/timeline.py)和兴趣专题。每天最多选 10 条，优先展示关注内容和一手来源，同一事件的其他报道可展开查看。想看完整时间线，切到「全部动态」即可。 |
+| **读英文研究和工程长文** | 为 [OpenAI](docs/openai.md)、[Anthropic 和 Alignment](docs/anthropic.md) 适配正文提取。加入可选的[文章助手](docs/reader-ai.md)，用自己的 OpenCode Go 密钥生成摘要、双语对读或针对正文提问。只浏览列表不调用模型。 |
+| **从桌面切到浏览器继续读** | 把稍后读、阅读位置和摘要缓存保存在本机服务。两端连接同一服务就能[接着读](docs/device.md)。窄屏下，我们把原先的应用下载提示换成了可折叠的文章列表和正文视图。 |
+| **凭正文里的一句话找回文章** | 在原搜索框接入[中英文混合检索](client/LOCAL.md#搜索与筛选)。即使订阅只提供了标题，也能在后来补齐的正文里查找「推理」或「HBM」，还可以按来源、栏目和时间筛选。 |
+| **从行业新闻追到原始数据** | 增加[数据看板](docs/dashboard.md)。例如查看台积电月度营收时，可以核对报告期、原始单位和修订记录，再沿来源链接查看披露材料。 |
+| **把文章交给其他工具** | 新增[复制给 Agent](client/apps/desktop/layer/renderer/src/modules/entry-content/actions/AgentCopy.tsx)，可预览翻译或存储指令，确认后自行粘贴。需要定时取数的程序可用单独授权的[只读 API 和 RSS](docs/external.md)，无需交出个人阅读令牌。 |
+
+**项目范围**　我们在[同一仓库](docs/adr/0002-local-folo.md)维护这份客户端和本地服务，不会自动同步 Folo 的后续更新。公开版聚焦个人阅读，未移植官方账号、会员、社交网络或原生移动应用。
 
 ## 快速上手
 
@@ -111,7 +126,7 @@ Windows 上已验证 Chrome 与 Electron 接续阅读。Mac 跨机访问和系�
 
 ## 文档与测试
 
-Miniflux 负责采集和保存订阅，FastAPI 提供阅读、搜索与文章助手接口。基于 Folo 的 Web 和 Electron 客户端共用这套服务。
+我们在 Windows 上用 Chrome 和 Electron [验证了同一套阅读流程](docs/acceptance.md)，包括分栏与主题设置、跨端收藏、阅读进度恢复和摘要缓存。自动摘要用[本地模拟模型](tests/native_ai.py)验证，真实模型的回答质量和账号可用性需要另行确认。
 
 | 主题 | 参考文档 |
 | --- | --- |
