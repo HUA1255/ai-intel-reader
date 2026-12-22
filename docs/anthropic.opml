@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<opml version="2.0">
+  <head><title>Anthropic 官网栏目</title></head>
+  <body>
+    <outline text="01 实验室博客">
+      <outline text="Anthropic 工程官网" xmlUrl="https://www.anthropic.com/engineering" />
+      <outline text="Anthropic 研究官网" xmlUrl="https://www.anthropic.com/research" />
+      <outline text="Anthropic 新闻官网" xmlUrl="https://www.anthropic.com/news" />
+    </outline>
+  </body>
+</opml>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<opml version="2.0">
+  <head><title>硬件厂商补充订阅</title></head>
+  <body>
+    <outline text="03 硬件与系统" title="03 硬件与系统">
+      <outline text="NVIDIA 博客" type="rss" xmlUrl="https://blogs.nvidia.com/feed/" />
+      <outline text="AMD 公告" type="rss" xmlUrl="https://ir.amd.com/news-events/press-releases/rss" />
+      <outline text="Intel 公告" type="rss" xmlUrl="https://www.intc.com/news-events/press-releases/rss" />
+      <outline text="Cisco 网络" type="rss" xmlUrl="https://blogs.cisco.com/networking/feed" />
+      <outline text="Cisco 数据中心" type="rss" xmlUrl="https://blogs.cisco.com/datacenter/feed" />
+      <outline text="Dell 博客" type="rss" xmlUrl="https://www.dell.com/en-us/blog/feed/" />
+    </outline>
+  </body>
+</opml>

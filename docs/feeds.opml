@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<opml version="2.0">
+  <head>
+    <title>AI 与计算产业 · 2026-12-22</title>
+  </head>
+  <body>
+    <outline text="01 实验室博客" title="01 实验室博客">
+      <outline text="OpenAI 新闻、工程与研究" title="OpenAI 新闻、工程与研究" type="rss" xmlUrl="https://openai.com/news/rss.xml" />
+      <outline text="Anthropic 工程" title="Anthropic 工程" type="rss" xmlUrl="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml" />
+      <outline text="Anthropic 研究" title="Anthropic 研究" type="rss" xmlUrl="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml" />
+      <outline text="Anthropic 新闻" title="Anthropic 新闻" type="rss" xmlUrl="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml" />
+    </outline>
+    <outline text="02 AI 软件" title="02 AI 软件">
+      <outline text="Agents Radar" title="Agents Radar" type="rss" xmlUrl="https://duanyytop.github.io/agents-radar/feed.xml" />
+      <outline text="Hugging Face" title="Hugging Face" type="rss" xmlUrl="https://huggingface.co/blog/feed.xml" />
+      <outline text="vLLM" title="vLLM" type="rss" xmlUrl="https://github.com/vllm-project/vllm/releases.atom" />
+      <outline text="PyTorch" title="PyTorch" type="rss" xmlUrl="https://github.com/pytorch/pytorch/releases.atom" />
+    </outline>
+    <outline text="03 硬件与系统" title="03 硬件与系统">
+      <outline text="NVIDIA Developer" title="NVIDIA Developer" type="rss" xmlUrl="https://developer.nvidia.com/blog/feed/" />
+      <outline text="SK hynix" title="SK hynix" type="rss" xmlUrl="https://news.skhynix.com/feed/" />
+      <outline text="ServeTheHome" title="ServeTheHome" type="rss" xmlUrl="https://www.servethehome.com/feed/" />
+    </outline>
+    <outline text="04 产业链报道" title="04 产业链报道">
+      <outline text="The Next Platform" title="The Next Platform" type="rss" xmlUrl="https://www.nextplatform.com/feed/" />
+      <outline text="EE Times" title="EE Times" type="rss" xmlUrl="https://www.eetimes.com/feed/" />
+      <outline text="DIGITIMES" title="DIGITIMES" type="rss" xmlUrl="https://www.digitimes.com/rss/daily.xml" />
+    </outline>
+    <outline text="05 中文快讯" title="05 中文快讯">
+      <outline text="量子位" title="量子位" type="rss" xmlUrl="https://www.qbitai.com/feed" />
+      <outline text="IT之家" title="IT之家" type="rss" xmlUrl="https://www.ithome.com/rss/" />
+    </outline>
+  </body>
+</opml>

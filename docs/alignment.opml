@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<opml version="2.0">
+  <head><title>Anthropic Alignment</title></head>
+  <body>
+    <outline text="01 实验室博客">
+      <outline text="Anthropic Alignment" xmlUrl="https://alignment.anthropic.com/" />
+    </outline>
+  </body>
+</opml>

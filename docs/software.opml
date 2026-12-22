@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>AI 软件、论文与社区</title></head>
+  <body>
+    <outline text="02 AI 软件">
+      <outline text="vLLM" type="rss" xmlUrl="https://github.com/vllm-project/vllm/releases.atom" />
+      <outline text="PyTorch" type="rss" xmlUrl="https://github.com/pytorch/pytorch/releases.atom" />
+      <outline text="Hugging Face" type="rss" xmlUrl="https://huggingface.co/blog/feed.xml" />
+    </outline>
+    <outline text="06 主题发现">
+      <outline text="arXiv · 人工智能" type="rss" xmlUrl="https://rss.arxiv.org/rss/cs.AI" />
+      <outline text="Hugging Face · 热门模型" type="rss" xmlUrl="https://cdn.jsdelivr.net/gh/hanishrao/trending-collection@main/api/huggingface/daily/models.xml" />
+      <outline text="GitHub Trending · 每日" type="rss" xmlUrl="https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml" />
+      <outline text="Hacker News" type="rss" xmlUrl="https://news.ycombinator.com/rss" />
+    </outline>
+  </body>
+</opml>

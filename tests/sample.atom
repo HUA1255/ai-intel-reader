@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:fixture:lab</id><title>计算实验室</title>
+  <link href="http://127.0.0.1:PORT/"/>
+  <updated>2026-12-21T12:00:00Z</updated>
+  <author><name>Sample Lab</name></author>
+  <entry>
+    <id>urn:fixture:inference</id><title>推理代码示例</title>
+    <link href="https://example.org/inference?version=1"/>
+    <published>2026-12-20T17:00:00+08:00</published><updated>2026-12-21T12:00:00Z</updated>
+    <content type="html"><![CDATA[<p>Python 示例</p><pre><code>print("hello")</code></pre>]]></content>
+  </entry>
+  <entry>
+    <id>urn:fixture:hbm</id><title>AI 芯片与 HBM</title>
+    <link href="https://example.org/hbm"/>
+    <published>2026-12-21T10:30:00Z</published><updated>2026-12-21T11:30:00Z</updated>
+    <content type="html"><![CDATA[<table><tr><th>类型</th><td>HBM</td></tr></table>
+    <h2>Memory bandwidth</h2>
+    <p>比较内存带宽时，先看一次读取需要移动多少数据，再看每秒需要完成多少次读取。</p>
+    <p>假设有一张固定大小的表格，每行 128 个数。按行扫描与按列扫描的访问模式不同。</p>
+    <p>连续读取比较容易合并请求。间隔读取可能引入额外开销，需要结合测量结果判断。</p>
+    <h2>样本 A</h2>
+    <p>只读输入，写入独立输出缓冲区。先完成初始化，再运行同一组指令。</p>
+    <p>记录每次读取的有效字节数，按总运行时间换算吞吐率。保留原始记录用于复核。</p>
+    <h2>样本 B</h2>
+    <p>保持数据量与初始状态一致，调整访问顺序，重复上面的测量。</p>
+    <p>比较两组结果前，检查样本数量、时钟来源和计量单位是否一致。</p>
+    <h2>记录格式</h2>
+    <p>每行按时间、样本编号、用时和字节数排列。用单独的字段标明失败或中断。</p>
+    <p>最后汇总多轮测量的中位数，另列最大值与最小值。</p>]]></content>
+  </entry>
+</feed>
