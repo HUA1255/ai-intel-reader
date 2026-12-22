@@ -38,8 +38,8 @@
 
 - 服务进程可预设 `AI_READER_GO_DAILY_LIMIT`，默认每天 100 次。所有设备共用，按 UTC 零点重置。设为 0、负数或非整数时仅能读已有缓存。额度和提供方限流等待时间保存在应用数据库，重启不清零。此处计数与提供方的计费口径独立。
 - 每次发出请求前扣一次，失败也计数，缓存命中不扣。全文翻译每段至多 4,000 字符，每段分别计数。每次发出前检查剩余额度能否完成剩余段落，不足时停止。自动摘要每篇、全文翻译每段最多请求 8,192 个输出 token，其他任务每次最多 2,048 个，单次响应最多 1 MiB。
-- 单次网络操作超时 45 秒。整篇任务的模型请求共用 240 秒总时限，可用 `AI_READER_GO_TIMEOUT_SECONDS` 调整至 1–480 秒。超时返回 504。上游错误或结果结构无效返回 502。失败时不缓存部分结果。
-- 额度不足或上游限流返回 429 和 `Retry-After` 秒数。面板提示可重试时间。提供方未指定等待时间时等 60 秒。点击「重试」才会重新发起任务。等待期间可直接阅读原文，或点「仅原文」收起面板。
+- 自动中文摘要和手动摘要的单次响应最多等待 180 秒。连接、写入和其他任务保留 45 秒限制。整篇任务的模型请求共用 240 秒总时限，可用 `AI_READER_GO_TIMEOUT_SECONDS` 调整至 1–480 秒。超时返回 504。上游错误或结果结构无效返回 502。失败时不缓存部分结果。
+- 本地次数用尽或上游限流返回 429 和 `Retry-After` 秒数。面板提示可重试时间。提供方未指定等待时间时等 60 秒。点击「重试」才会重新发起任务。等待期间可直接阅读原文，或点「仅原文」收起面板。
 
 ## 授权接口与验证
 
@@ -47,9 +47,20 @@
 
 `GET /api/v1/ai` 返回 `enabled`。向 `POST /api/v1/items/{id}/ai` 提交 `{"task":"ask","language":"zh-CN","question":"文中如何测算带宽？"}`，或将任务改成 `title`、`translate` 或 `summary` 并移除问题。语言可选 `zh-CN`、`en`、`ja`。服务从当前条目读取原文，返回 `task`、`language`、`result` 和 `cached` 标记。摘要的 `result` 是对象，例如 `{"summary":"芯片支持更高带宽。","tags":["GPU","HBM"],"relevance":90}`。摘要最多 240 字符，每个标签最多 32 字符，标签不可重复。译题、翻译和问答返回纯文本。引擎条目、标题、正文版本、模型、任务、提示词、语言和问题共同决定 SQLite 缓存命中。
 
-自动摘要向同一接口提交 `{"task":"brief","language":"zh-CN"}`，只支持简体中文。成功时 `result` 包含 `summary`（最多 240 字符）、`points`（3–5 条，每条最多 240 字符）和 `tags`（1–5 个，每个最多 32 字符）。`cached: true` 表示命中服务端缓存。手动「摘要与标签」仍使用 `summary` 任务，两个任务独立计数和缓存。
+自动摘要向同一接口提交 `{"task":"brief","language":"zh-CN"}`，只支持简体中文。成功时 `result` 包含 `summary`（目标 150–240 字，容许至多 480 个字符，段间空白合并成空格，不截断结论）、`points`（3–5 条，每条最多 240 字符）和 `tags`（1–5 个，每个最多 32 字符）。`cached: true` 表示命中服务端缓存。两类摘要均接受纯 JSON 或单个 Markdown 代码块中的 JSON。手动「摘要与标签」仍使用 `summary` 任务，两个任务独立计数和缓存。
 
-在仓库根目录执行 `uv run --frozen --project server python -m unittest discover -s tests -p test_ai.py` 检查接口。按 [客户端构建说明](../client/LOCAL.md) 构建后，执行 `uv run --frozen --project server python tests/native_ai.py --bin-dir <原生程序目录>`。
+出错时，客户端依据 HTTP 状态和 `X-Reader-Error` 显示提示。不会把模型服务的响应原文转发给客户端。模型密钥被拒绝时不会注销阅读器。
+
+| 提示类型 | 建议操作 |
+| --- | --- |
+| `daily_limit` | 在 Windows 检查每日请求上限。0 表示只读缓存，正数额度在 UTC 零点刷新。 |
+| `provider_limit`、`provider_quota` | 前者按提示时间重试，后者检查 OpenCode Go 套餐和余额。 |
+| `provider_auth`、`provider_access` | 分别检查密钥、工作区与模型访问权限。 |
+| `timeout`、`provider_network`、`provider_error` | 核对 Windows 到模型服务的网络和模型 ID，稍后手动重试。 |
+| `article_fetch` | 原站正文未获取成功，查看原文链接或重试获取正文。此时尚未请求模型。 |
+| `invalid_result` | 模型输出不符合格式要求，失败结果不写入缓存。可手动重试。 |
+
+在仓库根目录执行 `uv run --frozen --project server python -m unittest discover -s tests -p test_ai.py` 检查接口。设置 `READER_SLOW_TESTS=1` 会增加一次 46 秒的模拟慢响应和缓存测试，不消耗真实模型额度。按 [客户端构建说明](../client/LOCAL.md) 构建后，执行 `uv run --frozen --project server python tests/native_ai.py --bin-dir <原生程序目录>`。
 
 双端分别打开模拟的研究目录卡，检查自动补齐原文、标题下的摘要、要点、关键词和重新打开后的缓存命中。截图保存为 `client/apps/desktop/out/reader/web-brief.png` 和 `electron-brief.png`。关闭本端自动摘要后，打开文章不再请求模型。通过设置页停用、测试连接并重新启用助手，再检查摘要、相关度、标签、纯文本显示和限流后重试，并核对精选顺序。
 

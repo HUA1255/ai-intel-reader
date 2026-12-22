@@ -83,7 +83,12 @@ function readerSession(web, account, send, reconnect) {
           "x-content-type-options": "nosniff",
           "content-security-policy": "default-src 'none'; sandbox",
         })
-        for (const name of ["content-type", "retry-after", "content-disposition"]) {
+        for (const name of [
+          "content-type",
+          "retry-after",
+          "content-disposition",
+          "x-reader-error",
+        ]) {
           if (response.headers.has(name)) headers.set(name, response.headers.get(name))
         }
         return new Response(response.body, { status: response.status, headers })

@@ -9,6 +9,7 @@ import { useRouteParamsSelector } from "~/hooks/biz/useRouteParams"
 import type { ArticleState } from "~/lib/local-reader"
 import { articleKey, briefKey, readerFetch } from "~/lib/local-reader"
 import { queryClient } from "~/lib/query-client"
+import { formatReaderAIError, ReaderAIError } from "~/lib/reader-ai-error"
 
 import { autoBriefAtom } from "../atoms"
 
@@ -18,14 +19,6 @@ type Task = (typeof actions)[number]
 
 type Summary = { summary: string; tags: string[]; relevance: number }
 type Brief = { cached: boolean; result: { summary: string; points: string[]; tags: string[] } }
-
-class ArticleUnavailableError extends Error {}
-
-class RateLimitError extends Error {
-  constructor(readonly retryAt: Date) {
-    super("Model rate limited")
-  }
-}
 
 async function requestAI(
   entryId: string,
@@ -38,12 +31,7 @@ async function requestAI(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ task, language, question }),
   })
-  if (response.status === 429 && response.headers.has("Retry-After")) {
-    const wait = Number(response.headers.get("Retry-After"))
-    throw new RateLimitError(new Date(Date.now() + wait * 1000))
-  }
-  if ([403, 422].includes(response.status)) throw new ArticleUnavailableError()
-  if (!response.ok) throw new Error("Model unavailable")
+  if (!response.ok) throw new ReaderAIError(response)
   return response.json()
 }
 
@@ -143,7 +131,7 @@ function BriefCard({ entryId, article }: { entryId: string; article: ArticleStat
         )}
       </div>
       <div role="status">
-        {unavailable || error instanceof ArticleUnavailableError ? (
+        {unavailable ? (
           <p className="text-text-secondary">{t("reader.ai_brief_unavailable")}</p>
         ) : isFetching || isPending ? (
           <p className="text-text-secondary">
@@ -151,9 +139,7 @@ function BriefCard({ entryId, article }: { entryId: string; article: ArticleStat
           </p>
         ) : error ? (
           <div className="text-text-secondary">
-            {error instanceof RateLimitError
-              ? t("reader.ai_limit", { time: error.retryAt.toLocaleString() })
-              : t("reader.ai_error")}
+            {formatReaderAIError(error, t)}
             <button
               type="button"
               disabled={recovering}
@@ -295,9 +281,7 @@ function Assistant({ entryId, close }: { entryId: string; close: () => void }) {
         {generation.isPending && t("reader.ai_working")}
         {generation.isError && (
           <div>
-            {generation.error instanceof RateLimitError
-              ? t("reader.ai_limit", { time: generation.error.retryAt.toLocaleString() })
-              : t("reader.ai_error")}
+            {formatReaderAIError(generation.error, t)}
             {task && (task === "title" || ready) && (
               <button type="button" className={button} onClick={() => generation.mutate(task)}>
                 {t("article.retry")}

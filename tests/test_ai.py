@@ -123,7 +123,9 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls[0]["model"], "glm-5.3-flash")
         self.assertNotIn("Future chips", str(self.calls[0]))
         self.assertEqual((await self.api.get("ai/settings")).json(), before)
-        self.assertEqual((await self.api.post("ai/settings/test", json=form)).status_code, 429)
+        limited = await self.api.post("ai/settings/test", json=form)
+        self.assertEqual(limited.status_code, 429)
+        self.assertEqual(limited.headers.get("X-Reader-Error"), "daily_limit")
         self.result = httpx.Response(401, text="denied: fake-go-key")
         denied = await self.api.post("ai/settings/test", json=form | {"daily_limit": 2})
         self.assertEqual(denied.status_code, 502)
@@ -178,6 +180,16 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse((await self.api.post(self.endpoint, json=body)).json()["cached"])
         self.assertEqual(len(self.calls), 4)
 
+    async def test_manual_summary_accepts_fenced_json_and_caches(self):
+        self.enable()
+        value = {"summary": "概括。", "tags": ["芯片"], "relevance": 83}
+        self.result = "```json\n" + json.dumps(value) + "\n```"
+        for cached in (False, True):
+            response = await self.api.post(self.endpoint, json={"task": "summary"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["cached"], cached)
+            self.assertEqual(response.json()["result"], value)
+
     async def test_summary_returns_tags_and_relevance_for_the_whole_article(self):
         self.enable()
         self.entry["content"] += "<p>" + "long " * 1000 + "</p><p>Final paragraph.</p>"
@@ -191,6 +203,18 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
             })
         self.assertEqual(len(self.calls), 1)
         self.assertIn("Final paragraph.", str(self.calls[0]))
+
+    @unittest.skipUnless(os.getenv("READER_SLOW_TESTS") == "1", "46-second provider simulation")
+    async def test_slow_brief_survives_45_seconds_and_caches(self):
+        self.enable()
+        self.result = json.dumps(BRIEF)
+        self.delay = 46
+        body = {"task": "brief"}
+        response = await self.api.post(self.endpoint, json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"], BRIEF)
+        self.assertTrue((await self.api.post(self.endpoint, json=body)).json()["cached"])
+        self.assertEqual(len(self.calls), 1)
 
     async def test_brief_uses_full_article_and_caches_by_model_and_content(self):
         self.enable()
@@ -213,6 +237,19 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse((await self.api.post(self.endpoint, json=body)).json()["cached"])
         self.assertEqual(len(self.calls), 3)
 
+    async def test_brief_accepts_extra_length_and_paragraph_breaks_without_losing_facts(self):
+        self.enable()
+        first, last = "说明。" * 80, "结论保留。"
+        expected = BRIEF | {"summary": first + " " + last}
+        payload = BRIEF | {"summary": first + "\r\n\n" + last}
+        self.result = "```JSON\n" + json.dumps(payload) + "\n```"
+        for cached in (False, True):
+            res = await self.api.post(self.endpoint, json={"task": "brief"})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.json()["result"], expected)
+            self.assertEqual(res.json()["cached"], cached)
+        self.assertEqual(len(self.calls), 1)
+
     async def test_brief_rejects_wrong_language_and_invalid_results_without_caching(self):
         self.enable()
         body = {"task": "brief"}
@@ -220,7 +257,7 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 422)
         self.assertFalse(self.calls)
         for invalid in (
-            {"summary": "Not a Chinese brief."}, {"summary": "长" * 241}, {"tags": ["GPU", "gpu"]},
+            {"summary": "Not a Chinese brief."}, {"summary": "长" * 481}, {"tags": ["GPU", "gpu"]},
             {"points": ["要点一", "要点二"]}, {"points": BRIEF["points"] * 2}, {"points": ["一", "二", " 一"]},
             {"points": ["一", "二", " "]}, {"points": ["一", "二", 3]}, {"points": ["一", "二", "fake-go-key"]},
             {"relevance": 91},
@@ -307,6 +344,16 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.calls), 2)
         self.assertIn("Updated technical details.", str(self.calls[1]))
         self.assertEqual(download.call_count, 2)
+
+    async def test_brief_source_timeout_is_not_a_model_timeout(self):
+        self.enable()
+        download = self.research_card()
+        download.side_effect = httpx.ReadTimeout("upstream")
+        for expected in (504, 409):
+            res = await self.api.post(self.endpoint, json={"task": "brief"})
+            self.assertEqual(res.status_code, expected)
+            self.assertEqual(res.headers.get("X-Reader-Error"), "article_fetch")
+        self.assertFalse(self.calls)
 
     async def test_brief_skips_labels_unsupported_sources_and_restricted_articles(self):
         self.enable()
@@ -446,6 +493,26 @@ class ArticleAITest(unittest.IsolatedAsyncioTestCase):
             self.start()
         self.assertTrue((await self.api.post(self.endpoint, json=body)).json()["cached"])
         self.assertEqual(len(self.calls), 2)
+
+    async def test_brief_reports_safe_error_codes_without_expiring_reader_session(self):
+        self.enable()
+        for result, status, code in (
+            (httpx.Response(401, text="fake-go-key"), 502, "provider_auth"),
+            (httpx.Response(403), 502, "provider_access"),
+            (httpx.Response(402), 502, "provider_quota"),
+            (httpx.Response(503), 502, "provider_error"),
+            (httpx.ConnectError("fake-go-key"), 502, "provider_network"),
+            (httpx.ReadTimeout("fake-go-key"), 504, "timeout"),
+            (httpx.Response(504), 504, "timeout"),
+            ("not valid JSON", 502, "invalid_result"),
+            (httpx.Response(429), 429, "provider_limit"),
+        ):
+            self.result = result
+            res = await self.api.post(self.endpoint, json={"task": "brief"})
+            self.assertEqual(res.status_code, status)
+            self.assertEqual(res.headers.get("X-Reader-Error"), code)
+            self.assertNotIn("fake-go-key", res.text + str(res.headers))
+        self.assertEqual((await self.api.get("ai")).json(), {"enabled": True})
 
     async def test_errors_can_retry_without_provider_details_or_invalid_cached_results(self):
         self.enable()

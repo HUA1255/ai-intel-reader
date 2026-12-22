@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from fastapi import HTTPException, Path
 from fastapi.concurrency import run_in_threadpool
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .ai_settings import register_settings
 from .anthropic import retry_time
@@ -64,7 +64,14 @@ class Summary(Abstract):
 
 
 class Brief(Abstract):
+    # 240 is the prompt target. Keep modest overruns intact, including the conclusion.
+    summary: str = Field(min_length=1, max_length=480)
     points: list[Sentence] = Field(min_length=3, max_length=5)
+
+    @field_validator("summary")
+    @classmethod
+    def single_paragraph(cls, value):
+        return " ".join(value.split())
 
     @model_validator(mode="after")
     def validate_brief(self):
@@ -121,8 +128,17 @@ def passages(request, title, html):
         yield {"title": title, "body": body}
 
 
-def limited(until):
-    return HTTPException(429, "模型请求受限", headers={"Retry-After": str(max(1, ceil(until - time())))})
+def limited(until, code="provider_limit"):
+    return HTTPException(429, "模型请求受限", headers={
+        "Retry-After": str(max(1, ceil(until - time()))), "X-Reader-Error": code,
+    })
+
+
+def model_error(code):
+    # A provider 401 must never sign the user out of the reader.
+    status = 504 if code == "timeout" else 502
+    detail = "模型请求超时" if status == 504 else "暂时无法生成结果"
+    return HTTPException(status, detail, headers={"X-Reader-Error": code})
 
 
 def charge_request(limit, remaining_parts):
@@ -135,7 +151,7 @@ def charge_request(limit, remaining_parts):
             raise limited(row["retry_at"])
         used = row["used"] if row["day"] == day else 0
         if used + remaining_parts > limit:
-            raise limited((day + 1) * 86400)
+            raise limited((day + 1) * 86400, "daily_limit")
         db.execute("UPDATE ai_usage SET day=?, used=? WHERE id=1", (day, used + 1))
 
 
@@ -146,8 +162,10 @@ async def complete(key, model, prompt, task, parts, daily_limit, timeout):
         "x-opencode-session": uuid4().hex,
     }
     results = []
+    # Non-streaming briefs may have no response bytes until generation finishes.
+    response_timeout = 180 if task in ("brief", "summary") else 45
     async with asyncio.timeout(timeout), httpx.AsyncClient(
-        headers=headers, timeout=45, trust_env=False, follow_redirects=False,
+        headers=headers, timeout=httpx.Timeout(45, read=response_timeout), trust_env=False, follow_redirects=False,
     ) as client:
         for index, part in enumerate(parts):
             messages = [
@@ -155,7 +173,7 @@ async def complete(key, model, prompt, task, parts, daily_limit, timeout):
                 {"role": "user", "content": json.dumps(part, ensure_ascii=False)},
             ]
             charge_request(daily_limit, len(parts) - index)
-            async with asyncio.timeout(45), client.stream("POST", GO_ENDPOINT, json={
+            async with asyncio.timeout(response_timeout), client.stream("POST", GO_ENDPOINT, json={
                 "model": model, "messages": messages, "stream": False,
                 "max_tokens": 8192 if task in ("translate", "brief") else 2048,
             }) as response:
@@ -188,20 +206,18 @@ def read_choice(data, key):
 
 def output(request, result, key, cached):
     if key in result:
-        raise HTTPException(502, "暂时无法生成结果")
+        raise model_error("invalid_result")
     if request.task in ("summary", "brief"):
         try:
-            if request.task == "brief":
-                fence = re.fullmatch(r"```(?:json)?(.*)```", result, re.I | re.S)
-                summary = Brief.model_validate_json(fence[1] if fence else result)
-            else:
-                summary = Summary.model_validate_json(result)
+            fence = re.fullmatch(r"```(?:json)?(.*)```", result, re.I | re.S)
+            schema = Brief if request.task == "brief" else Summary
+            summary = schema.model_validate_json(fence[1] if fence else result)
             points = summary.points if isinstance(summary, Brief) else []
             if any(key in value for value in [summary.summary, *summary.tags, *points]):
                 raise ValueError()
             result = summary.model_dump()
         except ValueError:
-            raise HTTPException(502, "摘要结构错误") from None
+            raise model_error("invalid_result") from None
     return {"task": request.task, "language": request.language, "result": result, "cached": cached}
 
 
@@ -232,9 +248,17 @@ def register_ai(router, engine, articles):
         try:
             return await complete(key, config.model, prompt, task, parts, config.daily_limit, timeout)
         except (httpx.TimeoutException, TimeoutError):
-            raise HTTPException(504, "模型请求超时") from None
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RecursionError):
-            raise HTTPException(502, "暂时无法生成结果") from None
+            raise model_error("timeout") from None
+        except httpx.HTTPStatusError as exc:
+            code = {
+                401: "provider_auth", 402: "provider_quota", 403: "provider_access",
+                408: "timeout", 504: "timeout",
+            }.get(exc.response.status_code, "provider_error")
+            raise model_error(code) from None
+        except httpx.HTTPError:
+            raise model_error("provider_network") from None
+        except (ValueError, KeyError, IndexError, TypeError, RecursionError):
+            raise model_error("invalid_result") from None
 
     async def probe(config, key):
         await send(config, key, "Reply with OK.", "test", [{"message": "ping"}])
@@ -258,12 +282,16 @@ def register_ai(router, engine, articles):
             feed = current_feed(engine, entry)
             check_public(item, feed)
             if fill_missing and item["content_status"] == "pending":
-                fetch_article(engine, articles, entry, feed=feed)
+                try:
+                    fetch_article(engine, articles, entry, feed=feed)
+                except HTTPException as exc:
+                    exc.headers = {**(exc.headers or {}), "X-Reader-Error": "article_fetch"}
+                    raise
                 # 抓取期间订阅和条目都可能改变，重新核对后再发送。
                 return selected(item_id, task)
             if item["content_status"] in ("restricted", "failed"):
                 status = 403 if item["content_status"] == "restricted" else 409
-                raise HTTPException(status, item["content_error"])
+                raise HTTPException(status, item["content_error"], headers={"X-Reader-Error": "article_fetch"})
         content = item["content"] if item["content_status"] == "ready" else ""
         return item["title"], content, item.get("revision")
 

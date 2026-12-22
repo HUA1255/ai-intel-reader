@@ -52,8 +52,22 @@ async function smoke() {
     const page = await waiting
     await page.locator("[data-entry-id]").first().click()
     await page.getByTestId("entry-render").waitFor()
-    if (process.env.READER_TEST_PORT)
-      await page.getByTestId("reader-brief").getByText("核心要点").waitFor({ timeout: 16000 })
+    const brief = page.getByTestId("reader-brief")
+    if (!process.env.READER_TEST_PORT) {
+      for (const message of [
+        /公开正文|public text/i,
+        /模型密钥|API key/i,
+        /超时|timed out/i,
+        /格式|format/i,
+        /每日请求上限|daily request limit/i,
+      ]) {
+        await brief.getByText(message).waitFor({ timeout: 6500 })
+        await brief.getByRole("button", { name: /重试|retry/i }).click()
+      }
+      await brief.getByText("重试成功").waitFor({ timeout: 6500 })
+    } else {
+      await brief.getByText("核心要点").waitFor({ timeout: 16000 })
+    }
     await page.evaluate(() => localStorage.setItem("follow:reader-auto-brief", "false"))
     await electron.close()
     const saved = await readFile(join(profile, "connection.bin"))

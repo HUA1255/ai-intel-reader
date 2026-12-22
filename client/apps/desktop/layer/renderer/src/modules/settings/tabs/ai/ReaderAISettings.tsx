@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import { readerFetch } from "~/lib/local-reader"
 import { queryClient } from "~/lib/query-client"
+import { formatReaderAIError, ReaderAIError } from "~/lib/reader-ai-error"
 import { autoBriefAtom } from "~/modules/entry-content/atoms"
 
 const endpoint = "/api/v1/ai/settings"
@@ -94,8 +95,8 @@ function SettingsEditor({ initial }: { initial: Settings }) {
           key: key === null ? "" : key.trim() || undefined,
         }),
       })
-      if (response.status === 429) {
-        setMessage(t("reader.ai_quota"))
+      if (test && !response.ok && response.status !== 403 && response.status !== 422) {
+        setMessage(formatReaderAIError(new ReaderAIError(response), t))
         return
       }
       if (!response.ok) throw new Error("Cannot apply AI settings")
