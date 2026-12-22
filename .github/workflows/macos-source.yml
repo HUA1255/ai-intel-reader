@@ -1,0 +1,44 @@
+name: macOS source build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "macos/**"
+      - "scripts/macos/**"
+      - "tests/macos/**"
+      - ".github/workflows/macos-source.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Build locally with pinned upstream assets
+        run: ./scripts/macos/build.sh
+      - name: Verify app and signature
+        run: |
+          bash tests/macos/verify.sh
+          node tests/macos/bundle.cjs
+      - name: Test login, restart, reconnection and sign-out with isolated fixtures
+        timeout-minutes: 5
+        run: node tests/macos/smoke.cjs
+      # Do not upload the locally restored icons or an app containing them.

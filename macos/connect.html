@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'"
+  />
+  <title>AI Intel Reader</title>
+  <link rel="stylesheet" href="connect.css" />
+  <main>
+    <h1>AI Intel <span>Reader</span></h1>
+    <p>连接自己的 Windows 阅读服务。请使用受信任的私网 HTTPS 地址。</p>
+    <form autocomplete="off">
+      <label
+        >服务器地址
+        <input
+          id="origin"
+          type="url"
+          placeholder="https://reader.example.com"
+          spellcheck="false"
+          required
+        />
+      </label>
+      <label
+        >个人阅读令牌
+        <input
+          id="token"
+          type="password"
+          placeholder="输入该服务器的阅读令牌"
+          autocomplete="off"
+          required
+        />
+      </label>
+      <button id="connect">连接并加密保存</button>
+    </form>
+    <p role="status" aria-live="polite"></p>
+    <footer><button id="retry">重连上次服务器</button><button id="forget">忘记连接</button></footer>
+  </main>
+  <script src="connect.js"></script>
+</html>

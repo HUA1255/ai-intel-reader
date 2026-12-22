@@ -1,0 +1,8 @@
+{
+  "name": "ai-intel-reader",
+  "productName": "AI Intel Reader",
+  "version": "0.1.0",
+  "main": "main.cjs",
+  "private": true,
+  "license": "AGPL-3.0-only"
+}

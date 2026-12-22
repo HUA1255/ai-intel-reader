@@ -12,11 +12,11 @@
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-3568ac?style=flat-square" alt="AGPL-3.0"></a>
-  <img src="https://img.shields.io/badge/client-Windows%20%2B%20Web-e45a1c?style=flat-square" alt="Windows 桌面端与 Web">
+  <img src="https://img.shields.io/badge/client-Windows%20%2B%20macOS%20%2B%20Web-e45a1c?style=flat-square" alt="Windows、macOS 与 Web">
   <img src="https://img.shields.io/badge/feeds-RSS%20%2F%20Atom-277c68?style=flat-square" alt="RSS 和 Atom">
 </p>
 
-<p><a href="#从-folo-继承了什么">继承自 Folo</a> · <a href="#我们做了哪些改造">我们的改造</a> · <a href="#快速上手">快速上手</a> · <a href="#导入订阅">导入订阅</a> · <a href="#开启中文摘要">开启中文摘要</a> · <a href="#在-mac-上接着读">在 Mac 上接着读</a> · <a href="#文档与测试">文档与测试</a></p>
+<p><a href="#从-folo-继承了什么">继承自 Folo</a> · <a href="#我们做了哪些改造">我们的改造</a> · <a href="#快速上手">快速上手</a> · <a href="#导入订阅">导入订阅</a> · <a href="#开启中文摘要">开启中文摘要</a> · <a href="#在-mac-上接着读">Mac 源码构建</a> · <a href="#文档与测试">文档与测试</a></p>
 
 </div>
 
@@ -54,7 +54,9 @@
 
 ### 首次检出
 
-当前提供 **Windows x64 源码构建**。先安装 Git、PowerShell 7.3+、Python 3.11+、uv、Node.js 24（含 npm）和 Chrome。构建还会用到 Windows 自带的 `curl.exe` 和 `tar.exe`。
+本节用于 **Windows x64 后台和客户端**。已有后台的 Mac 用户请直接看[一键源码构建](#一键源码构建)。
+
+先安装 Git、PowerShell 7.3+、Python 3.11+、uv、Node.js 24（含 npm）和 Chrome。构建还会用到 Windows 自带的 `curl.exe` 和 `tar.exe`。
 
 在 PowerShell 中执行以下命令。首次准备需要联网下载依赖，后续启动可以跳过构建。
 
@@ -116,13 +118,31 @@ pwsh -NoProfile -File scripts/windows/build-folo.ps1
 
 ## 在 Mac 上接着读
 
-**Mac 不会自动发现 Windows 后台。** 在 Mac 上使用 Chrome 即可，无需再装采集程序。当前没有提供 macOS 安装包。
+Mac 版把本仓库的 Folo 阅读界面编进 Electron 应用，连接已有的 Windows 阅读服务。两端共用订阅、收藏、阅读进度和摘要缓存。Mac 不需要安装 PostgreSQL 或 Miniflux，也不需要保存模型密钥。
 
-1. 保持 Windows 主机和个人阅读服务运行。默认地址 `127.0.0.1:18000` 只能在该主机访问。
-2. 在受控私网内配置带身份校验的 HTTPS 入口，将请求转发到 Windows 本机的阅读器端口。证书需要受 Mac 信任。不要把数据库、Miniflux 或阅读器端口直接开放到公网。
-3. 在 Mac Chrome 打开这个 HTTPS 地址，输入同一位读者的个人阅读令牌。再打开已收藏的文章，核对星标和阅读位置。模型密钥仍在 Windows 本机管理。
+### 一键源码构建
 
-Windows 上已验证 Chrome 与 Electron 接续阅读。Mac 跨机访问和系统剪贴板仍待实机验证，详见[节点配置](docs/windows.md#从-mac-阅读和复制)和[跨设备验收](docs/device.md)。
+在 Mac 上安装 Git、Python 3.11 或更新版本、Node.js 24（含 npm）和 Xcode 命令行工具。使用与本机芯片匹配的 Node.js。首次构建需要访问 GitHub 和 npm。
+
+```bash
+git clone https://github.com/HUA1255/ai-intel-reader.git
+cd ai-intel-reader
+./scripts/macos/build.sh
+open "dist/AI Intel Reader.app"
+```
+
+已有检出时先更新源码，再执行同一条构建命令。脚本会校验固定的 Folo 快照、恢复仅供本机使用的图标、安装锁定依赖、编译界面，并为当前架构组装和本地签名。可以把生成的应用拖入「应用程序」。此应用仅供本机使用，未经 Apple 开发者签名和公证，请勿分发。已有固定版本的官方 ZIP 时，可把 ZIP 路径作为脚本的唯一参数。
+
+### 首次连接与自动登录
+
+1. **先准备 Windows 后台。** 按[导入订阅](#导入订阅)启动个人服务并保持主机在线。建议使用[固定个人阅读令牌](docs/service.md)。临时开发令牌在服务重启后会变化。
+2. **配置 HTTPS 入口。** Windows 默认只监听本机。通过受控私网，将一个受 Mac 信任的 HTTPS 根地址转发到 Windows 的 `http://127.0.0.1:18000`。私网应限制访问设备，并允许客户端直接提交阅读令牌。不要把服务、数据库或 Miniflux 直接开放到公网。构建脚本不会修改网络配置。可参考 [Tailscale 私网示例](docs/device.md#windows-私网入口示例)。
+3. **打开 Mac 应用。** 填写自己的 HTTPS 根地址，例如 `https://reader.example.com`，不附加 `/api/v1`。输入个人阅读令牌，点击「连接并加密保存」。应用会先校验授权。请核对地址，不要使用样本令牌、只读令牌或模型密钥。
+4. **下次启动自动连接。** macOS 钥匙串保护加密密钥，服务器地址与令牌以密文保存在 Mac 的应用数据目录。启动时离线会自动重试。令牌失效时请重新输入。重建应用后，系统可能再次请求钥匙串访问权限。
+
+按 `⌘,` 打开「服务器与登录」，可切换地址或忘记连接。更换服务器或令牌时会使用独立的本机配置，请重新确认自动摘要偏好。忘记连接会删除本机连接密文，能解密时也会清理该连接的本机阅读缓存，不影响 Windows 数据。模型设置继续在 Windows 本机管理。
+
+也可以用 Mac Chrome 打开同一个 HTTPS 地址。浏览器登录与桌面端钥匙串相互独立。详见[连接说明与验收步骤](docs/device.md)和[客户端设计](docs/adr/0004-macos-reader.md)。
 
 ## 文档与测试
 
