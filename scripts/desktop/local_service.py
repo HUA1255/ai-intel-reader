@@ -61,15 +61,21 @@ def free_port():
 
 @contextmanager
 def database(keys, env):
-    cluster = Path("cluster").absolute()
+    cluster = Path.cwd().resolve() / "cluster"
     if not cluster.exists():
-        with TemporaryDirectory(dir=".") as folder:
+        with TemporaryDirectory(dir=cluster.parent) as folder:
             password = Path(folder) / "initial"
             password.write_text(keys["admin"], encoding="ascii")
             data = Path(folder) / "new"
-            subprocess.run([PG / ("initdb" + SUFFIX), "-D", data, "-U", "postgres", "-E", "UTF8",
+            result = subprocess.run([PG / ("initdb" + SUFFIX), "-D", data, "-U", "postgres", "-E", "UTF8",
                             "--locale=C", "--auth=scram-sha-256", "--pwfile", password],
-                           check=True, env=env, **SILENT)
+                           env=env, **(SILENT | {"stderr": subprocess.PIPE}))
+            if result.returncode:
+                # Only synthetic profiles can opt in to a diagnostic, never print the password.
+                if os.getenv("READER_TEST_INIT") == "1":
+                    detail = result.stderr.decode(errors="replace").replace(keys["admin"], "[redacted]")
+                    print(detail.replace(str(cluster.parent), "<test>")[-1600:], file=sys.stderr)
+                raise RuntimeError("initdb failed")
             data.rename(cluster)
     port = free_port()
     ctl = [PG / ("pg_ctl" + SUFFIX), "-D", cluster, "-w"]
@@ -128,7 +134,8 @@ def main():
     if not all(len(keys[name]) == 64 and bytes.fromhex(keys[name]).hex() == keys[name] for name in
                ("admin", "database", "engine", "settings", "token")):
         raise ValueError("profile")
-    env = {k: os.environ[k] for k in ("SystemRoot", "PATH", "TEMP", "TMP", "HOME", "TMPDIR") if k in os.environ}
+    env = {k: os.environ[k] for k in ("SystemRoot", "ComSpec", "PATH", "TEMP", "TMP", "HOME", "TMPDIR",
+                                              "LOCALAPPDATA", "APPDATA", "USERPROFILE") if k in os.environ}
     if os.name == "nt":
         ctypes.windll.kernel32.SetDllDirectoryW(None)
     os.environ.update(AI_READER_TOKEN=keys["token"], AI_READER_DB=str(Path("reader.sqlite").absolute()))

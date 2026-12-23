@@ -2,20 +2,20 @@
 const { createRequire } = require("node:module")
 const { join, resolve } = require("node:path")
 const { mkdtemp, rm } = require("node:fs/promises")
-const { tmpdir } = require("node:os")
 const { _electron } = createRequire(resolve(__dirname, "../../client/package.json"))("playwright")
 
 async function verify() {
-  const profile = await mkdtemp(join(tmpdir(), "reader-bundle-"))
+  const profile = await mkdtemp(resolve(__dirname, "../../dist/reader-bundle-"))
   let packaged
   try {
-    const launch = () => _electron.launch({
-      executablePath:
-        process.env.READER_TEST_BINARY ||
-        resolve(__dirname, "../../dist/AI Intel Reader.app/Contents/MacOS/AI Intel Reader"),
-      args: ["--user-data-dir=" + profile],
-      timeout: 30000,
-    })
+    const launch = () =>
+      _electron.launch({
+        executablePath:
+          process.env.READER_TEST_BINARY ||
+          resolve(__dirname, "../../dist/AI Intel Reader.app/Contents/MacOS/AI Intel Reader"),
+        args: ["--user-data-dir=" + profile],
+        timeout: 30000,
+      })
     packaged = await launch()
     const window = await packaged.firstWindow({ timeout: 12000 })
     window.setDefaultTimeout(12000)

@@ -1,6 +1,7 @@
 """Exercise the shipped service with a temporary, empty profile."""
 import http.client
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -10,7 +11,8 @@ from pathlib import Path
 
 
 def run(executable, home, keys, first):
-    proc = subprocess.Popen([executable], cwd=home, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    proc = subprocess.Popen([executable], cwd=home, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            env=os.environ | {"READER_TEST_INIT": "1"})
     try:
         token = secrets.token_hex(32)
         proc.stdin.write(json.dumps(dict(keys, token=token)).encode() + b"\n")
@@ -48,7 +50,7 @@ def run(executable, home, keys, first):
 
 if __name__ == "__main__":
     keys = {name: secrets.token_hex(32) for name in ("admin", "database", "engine", "settings")}
-    with tempfile.TemporaryDirectory(prefix="reader test ") as home:
+    with tempfile.TemporaryDirectory(prefix="reader test ", dir=Path("dist").resolve()) as home:
         for first in (True, False):
             run(str(Path(sys.argv[1]).resolve()), home, keys, first)
     print("Local API, authentication, collector, persistence and shutdown PASS")

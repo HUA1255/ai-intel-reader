@@ -52,6 +52,7 @@ function localReader(profile, storage, onFailure) {
     const env = {}
     for (const key of [
       "SystemRoot",
+      "ComSpec",
       "PATH",
       "TEMP",
       "TMP",
