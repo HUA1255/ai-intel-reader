@@ -60,7 +60,9 @@ jobs:
           node tests/macos/smoke.cjs
           arch=$(node -p 'process.arch')
           test "macos-$arch" = "${{ matrix.platform }}"
-          lipo -verify_arch "$(uname -m)" "dist/AI Intel Reader.app/Contents/MacOS/AI Intel Reader"
+          for binary in "MacOS/AI Intel Reader" "Resources/service/reader-api/reader-api" "Resources/service/miniflux" "Resources/service/pgsql/bin/postgres"; do
+            lipo -archs "dist/AI Intel Reader.app/Contents/$binary" | grep -qw "$(uname -m)"
+          done
           mkdir dist/image dist/release
           ditto "dist/AI Intel Reader.app" "dist/image/AI Intel Reader.app"
           ln -s /Applications dist/image/Applications
