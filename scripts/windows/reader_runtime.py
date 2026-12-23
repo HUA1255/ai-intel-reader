@@ -85,7 +85,7 @@ def credentials(home, *, machine=False):
     return unseal(path)
 
 
-def initdb(pg, cluster, password):
+def initdb(pg, cluster, password, *, admin=DB_ADMIN, options=None):
     # PostgreSQL 17 在 Windows 将 --pwfile=- 当作文件名。通过本机一次性管道传入密码。
     path = r"\\.\pipe\reader-" + secrets.token_hex(24)
     pipe = win32pipe.CreateNamedPipe(
@@ -94,9 +94,9 @@ def initdb(pg, cluster, password):
     )
     try:
         with subprocess.Popen([
-            pg / "initdb.exe", "-D", cluster, "-U", DB_ADMIN, "-A", "scram-sha-256",
+            pg / "initdb.exe", "-D", cluster, "-U", admin, "-A", "scram-sha-256",
             "--pwfile", path, "-E", "UTF8", "--locale=C",
-        ], env=ENV, **SILENT) as process:
+        ], env=ENV, **(options or SILENT)) as process:
             try:
                 deadline = time.monotonic() + 20
                 while process.poll() is None and time.monotonic() < deadline:

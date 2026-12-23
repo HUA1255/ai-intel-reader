@@ -1,7 +1,6 @@
 """Exercise the shipped service with a temporary, empty profile."""
 import http.client
 import json
-import os
 import secrets
 import subprocess
 import sys
@@ -11,8 +10,7 @@ from pathlib import Path
 
 
 def run(executable, home, keys, first):
-    proc = subprocess.Popen([executable], cwd=home, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            env=os.environ | {"READER_TEST_INIT": "1"})
+    proc = subprocess.Popen([executable], cwd=home, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         token = secrets.token_hex(32)
         proc.stdin.write(json.dumps(dict(keys, token=token)).encode() + b"\n")

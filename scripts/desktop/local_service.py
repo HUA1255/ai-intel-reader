@@ -59,23 +59,45 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def windows_cluster(folder, admin):
+    # An elevated process may create an admin-only temporary directory. PostgreSQL
+    # drops the admin group. Give only the current user access to the new cluster.
+    import ntsecuritycon
+    import win32api
+    import win32security
+    from scripts.windows.reader_runtime import initdb
+
+    token = win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32security.TOKEN_QUERY)
+    try:
+        user, _ = win32security.GetTokenInformation(token, win32security.TokenUser)
+    finally:
+        token.Close()
+    acl = win32security.ACL()
+    acl.AddAccessAllowedAceEx(win32security.ACL_REVISION,
+                              win32security.OBJECT_INHERIT_ACE | win32security.CONTAINER_INHERIT_ACE,
+                              ntsecuritycon.FILE_ALL_ACCESS, user)
+    win32security.SetNamedSecurityInfo(str(folder), win32security.SE_FILE_OBJECT,
+                                        win32security.DACL_SECURITY_INFORMATION |
+                                        win32security.PROTECTED_DACL_SECURITY_INFORMATION,
+                                        None, None, acl, None)
+    initdb(PG, folder / "new", admin, admin="postgres", options=SILENT)
+
+
 @contextmanager
 def database(keys, env):
     cluster = Path.cwd().resolve() / "cluster"
     if not cluster.exists():
         with TemporaryDirectory(dir=cluster.parent) as folder:
-            password = Path(folder) / "initial"
-            password.write_text(keys["admin"], encoding="ascii")
-            data = Path(folder) / "new"
-            result = subprocess.run([PG / ("initdb" + SUFFIX), "-D", data, "-U", "postgres", "-E", "UTF8",
-                            "--locale=C", "--auth=scram-sha-256", "--pwfile", password],
-                           env=env, **(SILENT | {"stderr": subprocess.PIPE}))
-            if result.returncode:
-                # Only synthetic profiles can opt in to a diagnostic, never print the password.
-                if os.getenv("READER_TEST_INIT") == "1":
-                    detail = result.stderr.decode(errors="replace").replace(keys["admin"], "[redacted]")
-                    print(detail.replace(str(cluster.parent), "<test>")[-1600:], file=sys.stderr)
-                raise RuntimeError("initdb failed")
+            stage = Path(folder)
+            data = stage / "new"
+            if os.name == "nt":
+                windows_cluster(stage, keys["admin"])
+            else:
+                password = stage / "initial"
+                password.write_text(keys["admin"], encoding="ascii")
+                subprocess.run([PG / "initdb", "-D", data, "-U", "postgres", "-E", "UTF8",
+                                "--locale=C", "--auth=scram-sha-256", "--pwfile", password],
+                               check=True, env=env, **SILENT)
             data.rename(cluster)
     port = free_port()
     ctl = [PG / ("pg_ctl" + SUFFIX), "-D", cluster, "-w"]
