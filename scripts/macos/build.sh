@@ -1,5 +1,4 @@
 #!/bin/bash
-# Build a local, architecture-specific macOS application. Never upload this bundle.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 root="$PWD"
@@ -8,16 +7,16 @@ if [[ "$(uname -s)" != Darwin ]]; then
   echo "请在 macOS 上运行此脚本。" >&2
   exit 1
 fi
-for tool in python3 node npm git codesign ditto; do
+for tool in python3 node npm git go uv codesign ditto; do
   command -v "$tool" >/dev/null || { echo "缺少 $tool，请先按 README 安装构建依赖。" >&2; exit 1; }
 done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "请使用 Python 3.11 或更新版本。" >&2; exit 1; }
 node -e 'process.exit(Number(process.versions.node.split(".")[0] !== "24"))' || { echo "请使用 Node.js 24。" >&2; exit 1; }
 
-echo "1/4  检查源码与本机使用的图标"
+echo "1/4  检查源码与开源图标"
 python3 tests/client/test_folo_import.py
 node --test tests/macos/connection.test.cjs
-python3 client/restore_icons.py "$@"
+python3 scripts/desktop/backend.py
 
 echo "2/4  准备锁定的依赖与 Electron"
 cd client
@@ -52,13 +51,9 @@ fi
 ditto "$runtime" "$bundle"
 contents="$bundle/Contents"
 resources="$contents/Resources"
-pkg="$resources/app"
-mkdir "$pkg"
-cp macos/{main.cjs,application.cjs,connection.cjs,preload.cjs,connect.html,connect.css,connect.js,package.json} "$pkg/"
-ditto client/apps/desktop/out/web "$pkg/web"
-cp LICENSE "$resources/Reader-LICENSE"
-cp client/LICENSE "$resources/Folo-LICENSE"
-ditto client/third-party-licenses "$resources/third-party-licenses"
+python3 scripts/desktop/assemble.py "$resources"
+cp "$runtime/../LICENSE" "$resources/Electron-LICENSE"
+cp "$runtime/../LICENSES.chromium.html" "$resources/LICENSES.chromium.html"
 cp client/apps/desktop/resources/icon.icns "$resources/Reader.icns"
 mv "$contents/MacOS/Electron" "$contents/MacOS/$name"
 info="$contents/Info.plist"
@@ -68,6 +63,13 @@ info="$contents/Info.plist"
 "$plist" -c "Set :CFBundleDisplayName $name" "$info" 2>/dev/null || "$plist" -c "Add :CFBundleDisplayName string $name" "$info"
 "$plist" -c "Set :CFBundleIconFile Reader.icns" "$info" 2>/dev/null || "$plist" -c "Add :CFBundleIconFile string Reader.icns" "$info"
 "$plist" -c "Set :CFBundleShortVersionString $(node -p "require('./macos/package.json').version")" "$info"
+# Sign the embedded executables too, including native modules outside Frameworks.
+find "$resources/service" -type f \( -perm -111 -o -name '*.so' -o -name '*.dylib' \) -print0 |
+  while IFS= read -r -d '' item; do
+    if file -b "$item" | grep -q 'Mach-O'; then
+      codesign --force --sign - --timestamp=none "$item"
+    fi
+  done
 codesign --force --deep --sign - --timestamp=none "$bundle"
 codesign --verify --deep --strict "$bundle"
 if [[ -e "$target" ]]; then

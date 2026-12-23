@@ -8,7 +8,7 @@
 
 ## 导入差异
 
-- MingCute 保留 icons/mgc 下全部版权，禁止再分发。此目录和据此生成的移动图标不进 Git。个人本机构建前用 Python 3.11 运行 `python client/restore_icons.py`，可传入已下载 ZIP 的路径，校验后仅提取图标。勿发布含这些图标的构建产物。
+- 公开发行版排除上游限制再分发的图标和移动端衍生物。`i-mgc-` 仅保留类名，映射至锁文件中的开源 MingCute 集合。旧检出即使存在 `icons/mgc` 也不会参与构建。
 - 排除签名材料 dev.pfx、certificate.pem 、移动端 Google 服务配置和 iOS 的 .xcode.env，省略上游忽略的 buildServer.json。不使用官方签名和发布流程。
 - [导入检查](../tests/client/test_folo_import.py) 可从项目根目录直接用 Python 运行。检查原许可、工作区和锁文件摘要、作者与入口。
 
@@ -20,7 +20,7 @@
 pwsh -NoProfile -File scripts/windows/build-folo.ps1 -Baseline
 ~~~
 
-可用 -FoloZip 和 -ElectronZip 指定已下载的官方归档。前者检查固定提交及 SHA-256，后者使用锁定 Electron 包附带的 checksums.json 检查 Windows x64 文件。相同检出已安装并还原图标时可用 -SkipInstall。不要在不同检出之间直接共享 node_modules，其中的工作区链接指向各自的源码。
+可用 -ElectronZip 指定本地 Electron ZIP，按锁定版本的 checksums.json 校验。依赖已就绪时可用 -SkipInstall。
 
 - 基线模式设置 VITE_FOLO_BASELINE=1，使用 [回环样本](../tests/client/fixture.mjs)，仅监听 127.0.0.1:38537，模拟上游 SDK 的最小读接口。增量同步端点故意返回 404，让原组件使用订阅、条目和计数查询。样本不接模型，原摘要框显示不可用。控制台未注册统计器的警告来自已停用的埋点。停用本地构建的官方统计初始化、默认 Firebase 推送、应用更新、渲染层热更新和自动安装。
 - [验收脚本](../tests/client/baseline.mjs) 使用临时配置启动 Chrome 和 Electron。展开 AI 研究分组，选中首篇文章，检查第二篇只有一行、代码块可读、设置中的源码可下载。已有基线构建时可单独运行 node tests/client/baseline.mjs。截图保存在本机 client/apps/desktop/out/baseline/web.png 和 electron.png，不分发图标。两端都是 1440 × 900、单倍缩放、简体中文、默认字体、浅色。Windows 标题栏让列表与正文下移约 20 像素。

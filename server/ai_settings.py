@@ -61,7 +61,7 @@ def save(path, settings):
         raise HTTPException(503, "无法保存本机设置") from None
 
 
-def register_settings(router, probe):
+def register_settings(router, probe, store=None):
     path = Path(os.getenv("AI_READER_DB") or "data/reader.sqlite").with_suffix(".ai.dpapi")
     env_key = os.getenv("AI_READER_GO_KEY", "").strip()
     model = os.getenv("AI_READER_GO_MODEL", "").strip()
@@ -76,7 +76,7 @@ def register_settings(router, probe):
         )
     except ValueError:
         default = Settings(enabled=False, model=default_model, daily_limit=0)
-    current = load(path, default)
+    current = store.load(default) if store else load(path, default)
     if env_key and env_key in current.model:
         current = current.model_copy(update={"enabled": False, "model": ""})
 
@@ -117,7 +117,10 @@ def register_settings(router, probe):
     async def update(request: Request):
         nonlocal current
         change, _ = await draft(request)
-        save(path, change)
+        if store:
+            store.save(change)
+        else:
+            save(path, change)
         current = change
         return settings()
 

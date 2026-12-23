@@ -4,7 +4,7 @@ param(
     [uri]$ServiceUrl = 'http://127.0.0.1:18000',
     [switch]$Baseline,
     [switch]$SkipInstall,
-    [string]$FoloZip,
+    [switch]$WebOnly,
     [string]$ElectronZip
 )
 
@@ -15,7 +15,6 @@ if ($Baseline) { $ServiceUrl = 'http://127.0.0.1:38537' }
 if ($ServiceUrl.Scheme -notin 'http','https' -or $ServiceUrl.UserInfo -or $ServiceUrl.PathAndQuery -ne '/' -or $ServiceUrl.Fragment) {
     throw 'ServiceUrl 必须是 HTTP(S) 服务根地址，不能含凭据或参数'
 }
-if ($FoloZip) { $FoloZip = (Resolve-Path -LiteralPath $FoloZip).Path }
 if ($ElectronZip) { $ElectronZip = (Resolve-Path -LiteralPath $ElectronZip).Path }
 
 $previous = @{}
@@ -27,7 +26,6 @@ try {
     python tests/client/test_folo_import.py
     Set-Location client
     if (!$SkipInstall) {
-        if ($FoloZip) { python restore_icons.py $FoloZip } else { python restore_icons.py }
         $pnpm = '.generated/tools/node_modules/@pnpm/exe.win32-x64/pnpm.exe'
         if (!(Test-Path -LiteralPath $pnpm)) {
             npm install --prefix .generated/tools --ignore-scripts --no-audit --no-fund pnpm@12.5.1
@@ -53,6 +51,7 @@ try {
     & ../../node_modules/.bin/tsc.cmd -p layer/main
     $env:WEB_BUILD = '1'
     & ../../node_modules/.bin/vite.cmd build --emptyOutDir
+    if ($WebOnly) { return }
     $env:WEB_BUILD = $null
     & ../../node_modules/.bin/electron-vite.cmd build
 

@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, Menu, net, safeStorage, session, shell } = require("electron")
+const { localReader } = require("./local.cjs")
 const { join, resolve, sep } = require("node:path")
 const { pathToFileURL } = require("node:url")
 const {
@@ -46,7 +47,9 @@ function restrict(win) {
 }
 
 function profileSession(account) {
-  return session.fromPartition("persist:reader-" + account.partition, { cache: false })
+  return session.fromPartition("persist:reader-" + account.partition, {
+    cache: false,
+  })
 }
 
 function readerSession(web, account, send, reconnect) {
@@ -57,7 +60,7 @@ function readerSession(web, account, send, reconnect) {
     if (url.origin !== local) return new Response(null, { status: 403 })
     if (url.pathname.startsWith("/api/v1/")) {
       if (
-        url.pathname.startsWith("/api/v1/ai/settings") ||
+        (!account.send && url.pathname.startsWith("/api/v1/ai/settings")) ||
         request.mode === "navigate" ||
         request.destination === "script"
       )
@@ -91,7 +94,10 @@ function readerSession(web, account, send, reconnect) {
         ]) {
           if (response.headers.has(name)) headers.set(name, response.headers.get(name))
         }
-        return new Response(response.body, { status: response.status, headers })
+        return new Response(response.body, {
+          status: response.status,
+          headers,
+        })
       } catch {
         if (!request.signal.aborted) reconnect("auto")
         return new Response(null, { status: 503 })
@@ -116,6 +122,15 @@ async function launch({ web, send = (url, init) => net.fetch(url, init) }) {
   let win,
     connecting = false,
     generation = 0
+  const embedded = localReader(app.getPath("userData"), safeStorage, () => {
+    if (win && !win.isDestroyed()) settings("failed")
+  })
+  app.on("before-quit", (event) => {
+    if (embedded.running()) {
+      event.preventDefault()
+      void embedded.stop().finally(() => app.quit())
+    }
+  })
   function replace(next) {
     const previous = win
     win = next
@@ -133,7 +148,7 @@ async function launch({ web, send = (url, init) => net.fetch(url, init) }) {
     if (connecting) return
     const next = new BrowserWindow({
       width: 510,
-      height: 548,
+      height: 684,
       resizable: false,
       title: "AI Intel Reader",
       webPreferences: {
@@ -147,7 +162,7 @@ async function launch({ web, send = (url, init) => net.fetch(url, init) }) {
     void next.loadURL(setupURL + "#" + state)
   }
   function read(account) {
-    const ses = readerSession(web, account, send, (state) => {
+    const ses = readerSession(web, account, account.send ?? send, (state) => {
       if (win === next) settings(state)
     })
     const next = new BrowserWindow({
@@ -183,6 +198,22 @@ async function launch({ web, send = (url, init) => net.fetch(url, init) }) {
     const current = generation
     connecting = true
     try {
+      if (action === "local" || (action === "auto" && (await embedded.preferred()))) {
+        try {
+          const account = await embedded.start()
+          if (current !== generation) {
+            await embedded.stop()
+            return { state: "busy" }
+          }
+          await embedded.prefer(true)
+          read(account)
+          return { state: "ok" }
+        } catch {
+          await embedded.stop()
+          return { state: "failed" }
+        }
+      }
+      if (action === "auto") action = "restore"
       if (action === "forget") {
         const saved = await vault.read().catch(() => null)
         if (saved) await profileSession(saved).clearStorageData()
@@ -214,6 +245,8 @@ async function launch({ web, send = (url, init) => net.fetch(url, init) }) {
         await vault.save(account)
         if (saved && !same) await profileSession(saved).clearStorageData()
       }
+      await embedded.prefer(false)
+      await embedded.stop()
       if (current === generation) read(account)
       return { state: "ok" }
     } catch {

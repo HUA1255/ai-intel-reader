@@ -37,7 +37,7 @@ from .timeline import timeline
 from .topics import register_topics
 
 
-def create_app() -> FastAPI:
+def create_app(*, settings_store=None) -> FastAPI:
     token = os.environ["AI_READER_TOKEN"]
     if not token.strip():
         raise RuntimeError("AI_READER_TOKEN must not be empty")
@@ -174,7 +174,7 @@ def create_app() -> FastAPI:
             updated["position"] = changes["position"]
         return updated
 
-    register_ai(router, engine, articles)
+    register_ai(router, engine, articles, settings_store)
     register_topics(router, engine, articles.preferences)
     register_articles(router, engine, articles)
     register_sources(router, engine, jobs, articles.preferences)

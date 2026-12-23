@@ -2,20 +2,25 @@
 import "./tw-css-plugin"
 
 import { getIconCollections, iconsPlugin } from "@egoist/tailwindcss-icons"
-import { isEmptyColor, parseColors } from "@iconify/tools/lib/colors/parse.js"
-import { importDirectorySync } from "@iconify/tools/lib/import/directory.js"
-import { runSVGO } from "@iconify/tools/lib/optimise/svgo.js"
-import { cleanupSVG } from "@iconify/tools/lib/svg/cleanup.js"
-import { compareColors, stringToColor } from "@iconify/utils/lib/colors"
 import { merge } from "es-toolkit/compat"
-import path, { resolve } from "pathe"
+import { resolve } from "pathe"
 import type { Config } from "tailwindcss"
 import { withUIKit } from "tailwindcss-uikit-colors/macos"
-import { workspaceRootSync } from "workspace-root"
 
 import ratioMixingPlugin from "./ratio-mixing-plugin"
+import aliases from "./reader-icons.json"
 
-const workspaceRoot = workspaceRootSync(__dirname)
+// Keep existing class names, but resolve them only from the locked Apache-2.0 collection.
+const collections = getIconCollections(["mingcute", "simple-icons", "logos"])
+const { mingcute } = collections
+const icons = Object.fromEntries(
+  Object.entries(aliases).map(([name, target]) => {
+    const icon = mingcute.icons[target]
+    if (!icon) throw new Error(`Missing reader icon: ${target}`)
+    return [name, icon]
+  }),
+)
+
 const twConfig = {
   darkMode: ["class", '[data-theme="dark"]'],
   content: [],
@@ -98,8 +103,8 @@ const twConfig = {
   plugins: [
     iconsPlugin({
       collections: {
-        ...getIconCollections(["mingcute", "simple-icons", "logos"]),
-        mgc: getCollections(path.resolve(workspaceRoot!, "./icons/mgc")),
+        ...collections,
+        mgc: { ...mingcute, prefix: "mgc", icons },
       },
     }),
     require("tailwindcss-animate"),
@@ -128,81 +133,4 @@ export const extendConfig = (config: Config) => {
     result.plugins = [...twConfig.plugins, ...config.plugins]
   }
   return result
-}
-
-function getCollections(dir: string) {
-  // Import icons
-  const iconSet = importDirectorySync(dir, {
-    includeSubDirs: false,
-  })
-
-  // Validate, clean up, fix palette and optimism
-  iconSet.forEachSync((name, type) => {
-    if (type !== "icon") {
-      return
-    }
-
-    const svg = iconSet.toSVG(name)
-    if (!svg) {
-      // Invalid icon
-      iconSet.remove(name)
-      return
-    }
-
-    // Clean up and optimize icons
-    try {
-      // Clean up icon code
-      cleanupSVG(svg)
-
-      // Change color to `currentColor`
-      // Skip this step if icon has hardcoded palette
-      const blackColor = stringToColor("black")!
-      const whiteColor = stringToColor("white")!
-      parseColors(svg, {
-        defaultColor: "currentColor",
-        callback: (attr, colorStr, color) => {
-          if (!color) {
-            // Color cannot be parsed!
-            throw new Error(`Invalid color: "${colorStr}" in attribute ${attr}`)
-          }
-
-          if (isEmptyColor(color)) {
-            // Color is empty: 'none' or 'transparent'. Return as is
-            return color
-          }
-
-          // Change black to 'currentColor'
-          if (compareColors(color, blackColor)) {
-            return "currentColor"
-          }
-
-          // Remove shapes with white color
-          if (compareColors(color, whiteColor)) {
-            return "remove"
-          }
-
-          // NOTE: MGC icons has default color of #10161F
-          if (compareColors(color, stringToColor("#10161F")!)) {
-            return "currentColor"
-          }
-
-          // Icon is not monotone
-          return color
-        },
-      })
-
-      runSVGO(svg)
-    } catch (err) {
-      // Invalid icon
-      console.error(`Error parsing ${name}:`, err)
-      iconSet.remove(name)
-      return
-    }
-
-    // Update icon
-    iconSet.fromSVG(name, svg)
-  })
-
-  // Export
-  return iconSet.export()
 }

@@ -38,6 +38,7 @@ export default ({ mode }) => {
     envDir: resolve(__dirname, "."),
     build: {
       outDir: resolve(__dirname, "out/web"),
+      license: { fileName: "ThirdPartyNotices.md" },
       target: "ES2022",
       // Everything in out/web is served publicly, by the web app's Worker and by the SSR Worker,
       // so the build emits no source maps

@@ -7,7 +7,7 @@
 
 **AI Intel Reader 是我们基于 [Folo](https://github.com/RSSNext/Folo) 改造的个人阅读器，专为跟踪 AI 研究、工程博客和计算产业设计。**
 
-保留 Folo 的三栏阅读界面，订阅和阅读记录由自己的 Windows 电脑管理，无需 Folo 账号。<br>
+保留 Folo 的三栏阅读界面，订阅和阅读记录可保存在当前 Mac 或 Windows 电脑，也可连接自己的私网服务，无需 Folo 账号。<br>
 「今日精选」每天最多推荐 10 条。开启文章助手后，点开英文文章就能先读中文要点，再决定是否细读原文。
 
 <p>
@@ -16,9 +16,26 @@
   <img src="https://img.shields.io/badge/feeds-RSS%20%2F%20Atom-277c68?style=flat-square" alt="RSS 和 Atom">
 </p>
 
-<p><a href="#从-folo-继承了什么">继承自 Folo</a> · <a href="#我们做了哪些改造">我们的改造</a> · <a href="#快速上手">快速上手</a> · <a href="#导入订阅">导入订阅</a> · <a href="#开启中文摘要">开启中文摘要</a> · <a href="#在-mac-上接着读">Mac 源码构建</a> · <a href="#文档与测试">文档与测试</a></p>
+<p><a href="#下载安装">下载安装</a> · <a href="#从-folo-继承了什么">继承自 Folo</a> · <a href="#我们做了哪些改造">我们的改造</a> · <a href="#快速上手">快速上手</a> · <a href="#导入订阅">导入订阅</a> · <a href="#开启中文摘要">开启中文摘要</a> · <a href="#在-mac-上接着读">Mac 源码构建</a> · <a href="#文档与测试">文档与测试</a></p>
 
 </div>
+
+## 下载安装
+
+| 设备 | 安装包 |
+| --- | --- |
+| Mac · Apple 芯片（M 系列） | [下载 arm64 DMG](https://github.com/HUA1255/ai-intel-reader/releases/latest/download/AI-Intel-Reader-macos-arm64.dmg) |
+| Mac · Intel | [下载 x64 DMG](https://github.com/HUA1255/ai-intel-reader/releases/latest/download/AI-Intel-Reader-macos-x64.dmg) |
+| Windows · 64 位 | [下载 x64 安装程序](https://github.com/HUA1255/ai-intel-reader/releases/latest/download/AI-Intel-Reader-windows-x64-setup.exe) |
+
+在 [Releases](https://github.com/HUA1255/ai-intel-reader/releases/latest) 获取同版本源码与 SHA-256 校验文件。Mac 打开 DMG，将应用拖进「应用程序」。Windows 运行安装程序，安装到当前用户。Mac 版使用临时签名，未做 Apple 开发者签名和公证。Windows 版未做发布者签名。系统可能提示无法验证开发者，请先核实来源和校验值。
+
+**首次打开时选择一种使用方式。**
+
+- **本地使用**　点击后自动建立独立资料库。无需配置服务器、令牌或开发工具。通过侧栏的加号添加公开 RSS，也可以导入自己的 OPML。退出应用后后台停止，下次打开会继续使用同一份数据。刷新订阅、抓取正文和请求模型仍需联网。
+- **连接已有服务器**　填入私网 HTTPS 根地址和个人阅读令牌，多台电脑共享服务器上的订阅、收藏、阅读进度和摘要。详见[连接步骤](#首次连接与自动登录)。
+
+在应用菜单「AI Intel Reader → 服务器与登录」切换模式，Mac 用 `⌘,`，Windows 用 `Ctrl+,`。本地和远程资料库互相独立，不自动迁移。忘记远程连接不会删除本地资料库。卸载前如需备份，请先退出应用并保存用户数据目录中的 `LocalReader`。加密设置依赖原系统账户。
 
 ## 从 Folo 继承了什么
 
@@ -52,6 +69,8 @@
 
 ## 快速上手
 
+日常使用直接[下载安装](#下载安装)。以下步骤供需要自行运行常驻后台或开发的人使用。
+
 ### 首次检出
 
 本节用于 **Windows x64 后台和客户端**。已有后台的 Mac 用户请直接看[一键源码构建](#一键源码构建)。
@@ -68,7 +87,7 @@ uv sync --frozen --project server
 pwsh -NoProfile -File scripts/windows/build-folo.ps1
 ```
 
-构建产物留在当前目录。脚本不会安装 Windows 服务或修改防火墙。已有官方归档时，可按[客户端构建说明](client/LOCAL.md)传入 `-FoloZip` 和 `-ElectronZip`。
+构建产物留在当前目录。脚本不会安装 Windows 服务或修改防火墙。已有官方归档时，可按[客户端构建说明](client/LOCAL.md)传入 `-ElectronZip`。
 
 ### 先试读两篇样本
 
@@ -106,7 +125,7 @@ pwsh -NoProfile -File scripts/windows/build-folo.ps1
 
 ## 开启中文摘要
 
-文章助手默认关闭。先在 Windows 本机用个人阅读令牌登录，再打开「设置 → AI」。
+文章助手默认关闭。选择「本地使用」后，打开「设置 → AI」。若连接已有服务器，在服务器本机管理模型配置。
 
 1. 填入自己的 **OpenCode Go API 密钥**。初始模型为 `glm-5.3-flash`，可改为服务商支持的其他文本模型。实际可用性取决于账号权限。
 2. 设置每日请求上限，开启「启用文章助手」并保存。设为 `0` 时只读缓存。「测试连接」也会占用一次请求。
@@ -114,15 +133,15 @@ pwsh -NoProfile -File scripts/windows/build-folo.ps1
 
 仅浏览列表不会请求模型。再次打开同一版本的文章时，服务会优先复用本地缓存。正文、模型或提示词发生变化后会重新生成。原站限制抓取时仍可打开原文链接。
 
-> **隐私提示**　启用自动摘要后，文章标题和所需正文会发送给 OpenCode Go。文章问答还会发送你的问题。请只对适合发送给该服务的公开内容使用。密钥由 Windows 当前运行账户加密保存，常规备份不包含密钥。反馈问题前请移除令牌、密钥、个人订阅和阅读记录。[了解数据发送与缓存规则](docs/reader-ai.md)
+> **隐私提示**　启用自动摘要后，文章标题和所需正文会发送给 OpenCode Go。文章问答还会发送你的问题。请只对适合发送给该服务的公开内容使用。本地模式由操作系统保护加密密钥，独立 Windows 服务使用 DPAPI，常规备份不包含密钥。反馈问题前请移除令牌、密钥、个人订阅和阅读记录。[了解数据发送与缓存规则](docs/reader-ai.md)
 
 ## 在 Mac 上接着读
 
-Mac 版把本仓库的 Folo 阅读界面编进 Electron 应用，连接已有的 Windows 阅读服务。两端共用订阅、收藏、阅读进度和摘要缓存。Mac 不需要安装 PostgreSQL 或 Miniflux，也不需要保存模型密钥。
+Mac 可以独立选择「本地使用」。如果要和 Windows 共用同一份资料库，请在 Mac 上连接已有的 Windows 阅读服务。两端共用订阅、收藏、阅读进度和摘要缓存。Mac 不需要安装 PostgreSQL 或 Miniflux，也不需要保存模型密钥。
 
 ### 一键源码构建
 
-在 Mac 上安装 Git、Python 3.11 或更新版本、Node.js 24（含 npm）和 Xcode 命令行工具。使用与本机芯片匹配的 Node.js。首次构建需要访问 GitHub 和 npm。
+在 Mac 上安装 Git、Python 3.12、uv、Go 1.26+、Node.js 24（含 npm）和 Xcode 命令行工具。使用与本机芯片匹配的 Node.js。首次构建会下载锁定的客户端、Python 依赖、Go 模块和数据库组件。
 
 ```bash
 git clone https://github.com/HUA1255/ai-intel-reader.git
@@ -131,9 +150,11 @@ cd ai-intel-reader
 open "dist/AI Intel Reader.app"
 ```
 
-已有检出时先更新源码，再执行同一条构建命令。脚本会校验固定的 Folo 快照、恢复仅供本机使用的图标、安装锁定依赖、编译界面，并为当前架构组装和本地签名。可以把生成的应用拖入「应用程序」。此应用仅供本机使用，未经 Apple 开发者签名和公证，请勿分发。已有固定版本的官方 ZIP 时，可把 ZIP 路径作为脚本的唯一参数。
+已有检出时先更新源码。构建脚本会检查开源图标、编译界面和本机服务，并为当前芯片组装应用。Windows 构建安装包请参见[桌面发行说明](docs/adr/0005-desktop-release.md)。
 
 ### 首次连接与自动登录
+
+以下步骤只适用于连接已有服务器的模式。
 
 1. **先准备 Windows 后台。** 按[导入订阅](#导入订阅)启动个人服务并保持主机在线。建议使用[固定个人阅读令牌](docs/service.md)。临时开发令牌在服务重启后会变化。
 2. **配置 HTTPS 入口。** Windows 默认只监听本机。通过受控私网，将一个受 Mac 信任的 HTTPS 根地址转发到 Windows 的 `http://127.0.0.1:18000`。私网应限制访问设备，并允许客户端直接提交阅读令牌。不要把服务、数据库或 Miniflux 直接开放到公网。构建脚本不会修改网络配置。可参考 [Tailscale 私网示例](docs/device.md#windows-私网入口示例)。
@@ -177,6 +198,6 @@ open "dist/AI Intel Reader.app"
 
 AI Intel Reader 基于 [RSSNext/Folo](https://github.com/RSSNext/Folo) 独立开发，与 Folo 官方无隶属关系。项目采用 [AGPL-3.0-only](LICENSE)，保留 [Folo 原许可及例外](client/LICENSE)和[第三方图标署名及许可](client/third-party-licenses/README.md)。
 
-本仓库仅发布源码。上游限制再分发的图标未包含在仓库中，构建脚本会从固定快照中提取供本机使用。请勿分发这些图标或含有它们的构建产物。
+安装包随附客户端、运行时和第三方许可。原版受限的 `icons/mgc` 资源已由锁定的 Apache-2.0 图标集替代。各版本对应的源码与构建脚本见 [Releases](https://github.com/HUA1255/ai-intel-reader/releases)。
 
 [客户端来源与修改记录](client/LOCAL.md) · [首图源文件](docs/assets/banner.html)

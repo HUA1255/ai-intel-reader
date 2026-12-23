@@ -17,6 +17,22 @@ class FoloImport(unittest.TestCase):
             self.assertFalse(file.endswith((".pem", ".pfx", ".env")), file)
             self.assertFalse(file.startswith(("icons/mgc/", "apps/mobile/src/icons/")), file)
 
+    def test_releasable_icon_coverage(self):
+        aliases = json.loads((CLIENT / "packages/configs/tailwindcss/reader-icons.json").read_text())
+        sources = subprocess.check_output(
+            ["git", "grep", "-h", "i-mgc-", "--", "apps", "packages"], cwd=CLIENT
+        ).decode()
+        required = set(re.findall(r"i-mgc-([a-z0-9-]+)", sources))
+        self.assertTrue(required)
+        self.assertFalse(required - aliases.keys())
+        self.assertEqual(aliases["search-cute-re"], "search-line")
+        self.assertEqual(aliases["star-cute-fi"], "star-fill")
+        for file in ("../scripts/windows/build-folo.ps1", "../scripts/macos/build.sh",
+                     "packages/configs/tailwindcss/web.ts"):
+            source = (CLIENT / file).read_text(encoding="utf-8")
+            self.assertNotIn("restore_icons", source)
+            self.assertNotIn("icons/mgc", source)
+
     def test_find_bar_uses_independent_artwork(self):
         # Only fingerprints of the three excluded upstream paths are kept.
         restricted = {

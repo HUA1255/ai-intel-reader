@@ -59,11 +59,32 @@ button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
+section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px;
+  background: light-dark(#fff1e7, #362820);
+  border: 1px solid #e473302b;
+  border-radius: 13px;
+  font-size: 13px;
+}
+#local {
+  flex: none;
+  padding: 11px 21px;
+  font-size: 15px;
+}
+h2 {
+  margin: 24px 0 9px;
+  font-size: 16px;
+}
+#local,
 #connect {
   background: #c7470b;
   color: #fff;
   font-weight: 600;
 }
+#local:hover,
 #connect:hover {
   background: #b2400a;
 }

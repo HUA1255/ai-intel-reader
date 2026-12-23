@@ -4,6 +4,7 @@
 
 | 来源与作者 | 文件或图标 | 许可 |
 | --- | --- | --- |
+| [MingCute Design](https://github.com/Richard9394/MingCute) | @iconify-json/mingcute 1.2.8，映射旧类名、按主题着色，未使用上游受限资源 | [Apache-2.0](Apache-2.0.txt) |
 | [Google Material Symbols](https://github.com/google/material-design-icons) | `Database.tsx`、`Progress.tsx`、`Kbd.tsx` 中的 Material Symbols | [Apache-2.0](Apache-2.0.txt) |
 | [IBM Carbon](https://github.com/carbon-design-system/carbon/tree/main/packages/icons) | `infinify.tsx` 中的 Infinity Symbol | [Apache-2.0](Apache-2.0.txt) |
 | [Pictogrammers Material Design Icons](https://github.com/Templarian/MaterialDesign) | `Meditation.tsx` | [图标许可说明](Pictogrammers.txt)、[Apache-2.0](Apache-2.0.txt) |

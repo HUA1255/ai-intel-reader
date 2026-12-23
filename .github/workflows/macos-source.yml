@@ -1,44 +1,117 @@
-name: macOS source build
+name: Desktop installers
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested version from main
+        type: boolean
+        default: false
   push:
-    branches: [main]
+    tags: ["v*"]
+  pull_request:
     paths:
       - "macos/**"
+      - "scripts/desktop/**"
       - "scripts/macos/**"
-      - "tests/macos/**"
+      - "scripts/windows/installer.ps1"
+      - "scripts/windows/reader.iss"
       - ".github/workflows/macos-source.yml"
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  build:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel]
+        include:
+          - runner: windows-2025
+            platform: windows-x64
+          - runner: macos-15-intel
+            platform: macos-x64
+          - runner: macos-26
+            platform: macos-arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: "24"
           package-manager-cache: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
-      - name: Build locally with pinned upstream assets
-        run: ./scripts/macos/build.sh
-      - name: Verify app and signature
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - run: python -m pip install uv==0.12.3
+      - name: Build and test macOS
+        if: runner.os == 'macOS'
         run: |
+          ./scripts/macos/build.sh
           bash tests/macos/verify.sh
           node tests/macos/bundle.cjs
-      - name: Test login, restart, reconnection and sign-out with isolated fixtures
-        timeout-minutes: 5
-        run: node tests/macos/smoke.cjs
-      # Do not upload the locally restored icons or an app containing them.
+          node tests/macos/smoke.cjs
+          arch=$(node -p 'process.arch')
+          test "macos-$arch" = "${{ matrix.platform }}"
+          lipo -verify_arch "$(uname -m)" "dist/AI Intel Reader.app/Contents/MacOS/AI Intel Reader"
+          mkdir dist/image dist/release
+          ditto "dist/AI Intel Reader.app" "dist/image/AI Intel Reader.app"
+          ln -s /Applications dist/image/Applications
+          dmg="dist/release/AI-Intel-Reader-macos-$arch.dmg"
+          hdiutil create -volname "AI Intel Reader" -srcfolder dist/image -format UDZO "$dmg"
+          hdiutil verify "$dmg"
+      - name: Build and test Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/windows/installer.ps1
+          $target = Join-Path $env:RUNNER_TEMP 'Installed Reader'
+          $installer = (Resolve-Path 'dist/release/AI-Intel-Reader-windows-x64-setup.exe').Path
+          $result = Start-Process -FilePath $installer -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NOICONS /NORESTART /DIR=`"$target`"" -WindowStyle Hidden -Wait -PassThru
+          if ($result.ExitCode) { throw 'Installation failed' }
+          $env:READER_TEST_BINARY = Join-Path $target 'AI Intel Reader.exe'
+          node tests/macos/bundle.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/release/AI-Intel-Reader-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  publish:
+    needs: build
+    if: (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref_type == 'tag')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: desktop-release
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Verify and publish all three packages together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v$(jq -r .version macos/package.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$tag"; fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          cd installers
+          packages=(AI-Intel-Reader-macos-arm64.dmg AI-Intel-Reader-macos-x64.dmg AI-Intel-Reader-windows-x64-setup.exe)
+          for asset in "${packages[@]}"; do test -s "$asset"; done
+          sha256sum "${packages[@]}" > SHA256SUMS.txt
+          gh release create "$tag" "${packages[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" \
+            --title "AI Intel Reader $tag" --notes-file ../docs/release.md

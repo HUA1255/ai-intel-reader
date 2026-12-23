@@ -221,7 +221,7 @@ def output(request, result, key, cached):
     return {"task": request.task, "language": request.language, "result": result, "cached": cached}
 
 
-def register_ai(router, engine, articles):
+def register_ai(router, engine, articles, settings_store=None):
     try:
         timeout = min(480, max(1, int(os.getenv("AI_READER_GO_TIMEOUT_SECONDS", "240"))))
     except ValueError:
@@ -263,7 +263,7 @@ def register_ai(router, engine, articles):
     async def probe(config, key):
         await send(config, key, "Reply with OK.", "test", [{"message": "ping"}])
 
-    active = register_settings(router, probe)
+    active = register_settings(router, probe, settings_store)
 
     @router.get("/ai")
     def status():
